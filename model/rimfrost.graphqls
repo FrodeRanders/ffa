@@ -1,0 +1,2113 @@
+# Rimfrost models-v1: SDK-förslag med komposition
+# Källa: rimfrost-datamodels, commit 3ab490169baf8731cd206eed0d6c28b9436f6da5
+# Läs docs/architecture/rimfrost-datamodels-sdl.md för mappning, ändringar och begränsningar.
+# Modellbibliotek i SDL: innehåller inga beslutade Query-/Mutation-operationer.
+# id/version ingår i informationskontraktet; Java-generatorn ska ärva dem från ramverkets Livscykelhanterad.
+
+
+"""Indikerar att typen kan användas som rot för typad sparning och återläsning.
+Ger underlag för klientfasad och rotdeskriptor. En handle kan också ingå i en annan rot.
+Direktivet implementerar inte serialisering, migrering, signering eller transport.
+"""
+directive @handle on OBJECT
+
+"""Ägd del som följer med rotens dokument. Används i SDK-förslaget."""
+directive @owns on FIELD_DEFINITION
+
+"""Dokumentation av handläggning."""
+directive @journal on FIELD_DEFINITION
+
+"""Enkla deklarativa begränsningar (just nu hämtade från uttryckliga konstruktorkontroller)."""
+directive @constraint(min: Float, max: Float, nonBlank: Boolean, minLength: Int, minItems: Int) on FIELD_DEFINITION
+
+"""Fält som hör till en referensdatapost. Typnamn använder detta SDL-dokuments namn."""
+input ReferenceDataField {
+    name: String!
+    type: String!
+}
+
+"""Referensdata med metadata på enumvärden. Java-/JSON-bindning ligger i realiseringsprofilen."""
+directive @referenceData(fields: [ReferenceDataField!]! = []) on ENUM
+
+"""Referensdatapostens faktiska id, version, namn och kod i källmodellen."""
+directive @referenceValue(id: String, version: Int, namn: String, kod: String) on ENUM_VALUE
+
+"""Namngiven relation till värden i en annan referensdata-enum.
+type och values kontrolleras även av den kompletterande validatorn.
+"""
+directive @referenceRelation(field: String!, type: String!, values: [String!]!, many: Boolean! = false) repeatable on ENUM_VALUE
+
+"""UUID, med bibehållen åtskillnad mot godtyckliga strängidentifierare."""
+scalar UUID
+
+"""Datum/tid med zoninformation enligt Java-modellens ZonedDateTime-kontrakt."""
+scalar ZonedDateTime
+
+"""Signerat 64-bitars heltal. GraphQL Int är otillräckligt för Java long."""
+scalar Long
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/IDTyp.java
+type IDTyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    idTyp: IDTyper!
+    varde: String! @constraint(nonBlank: true)
+    avserOrganisation: Organisationer!
+}
+
+# Källa: se/fk/mimer/datamodel/Periodisering.java
+type Periodisering {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    periodisering: PeriodiseringReferensdata!
+}
+
+# Källa: se/fk/mimer/datamodel/Verksamhetslogiktyper.java
+type Verksamhetslogiktyper {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    verksamhetslogikBenamningar: VerksamhetslogikBenamningar!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.anvandare
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/anvandare/Anvandare.java
+type Anvandare {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    idTyp: IDTyp!
+    harErbjudnaDatamangder: [ErbjudnaDatamangderClass]!
+    tillhorErbjudnaDatamangdsgrupper: [ErbjudnaDatamangdsgrupperClass]!
+    harBehorighetsroll: [Behorighetsroll]!
+    tillhorBehorighetsgrupper: [Behorighetsgrupper]!
+    avserOrganisationsenhet: Organisationsenhet!
+    harYrkesroll: Yrkesroll!
+    tillhorTeam: [Team]!
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/ErbjudnaDatamangderClass.java
+type ErbjudnaDatamangderClass {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String! @constraint(nonBlank: true)
+    erbjudnaDatamangderEnum: ErbjudnaDatamangderEnum!
+    tillhorErbjudanDatamangdsgrupp: ErbjudnaDatamangdsgrupperClass
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/ErbjudnaDatamangdsgrupperClass.java
+type ErbjudnaDatamangdsgrupperClass {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String! @constraint(nonBlank: true)
+    erbjudnaDatamangdsgrupperEnum: ErbjudnaDatamangdsgrupperEnum!
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/Team.java
+type Team {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String
+    teamtyp: Teamtyp!
+    tillhorOrganisationsenhet: Organisationsenhet!
+    kontaktAnvandare: UUID!
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/Teamtyp.java
+type Teamtyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    teamtyp: Teamtyper!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.anvandare.behorighet
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/anvandare/behorighet/Behorighetsgrupper.java
+type Behorighetsgrupper {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String!
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/behorighet/Behorighetsroll.java
+type Behorighetsroll {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String!
+    behorighetsroller: Behorighetsroller!
+    tillhorBehorighetsgrupp: Behorighetsgrupper
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/behorighet/Behorighetsroller.java
+type Behorighetsroller {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    behorighetsrolltyp: Behorighetsrolltyper!
+}
+
+# Källa: se/fk/mimer/datamodel/anvandare/behorighet/Yrkesroll.java
+type Yrkesroll {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    yrkesroll: Yrkesroller!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.handlaggning
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/handlaggning/Handlaggning.java
+type Handlaggning @handle {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserHandlaggningsspecifikation: Handlaggningsspecifikation!
+    avserBesvarAvAnvandare: Anvandare
+    handlaggningsIDTyp: HandlaggningsIDTyp!
+    handlaggningsIdVarde: String! @constraint(nonBlank: true)
+    skapadTS: ZonedDateTime!
+    avslutadTS: ZonedDateTime
+    # SDK-förslag: Yrkandet är en del av processens tillstånd.
+    yrkande: Yrkande! @owns
+    # Även tjänsteanteckningar är Basuppgift; samlingen är ändringsbar.
+    uppgifter: [Basuppgift!]! @owns @journal
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/HandlaggningsIDTyp.java
+type HandlaggningsIDTyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    handlaggningsIDTyper: HandlaggningsIDTyper!
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/Handlaggningsspecifikation.java
+type Handlaggningsspecifikation {
+    id: String! @constraint(nonBlank: true)
+    bpmnUrl: String! @constraint(nonBlank: true)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String! @constraint(nonBlank: true)
+    anvanderUppgiftsspecifikationer: [Uppgiftsspecifikation]!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.handlaggning.uppgift
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Basuppgift.java
+interface Basuppgift {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    skapadTS: ZonedDateTime!
+    utforare: IDTyp!
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/FSSAInformationstyp.java
+type FSSAInformationstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    fssaInfo: FSSAInformationstyper!
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Informationsobjekt.java
+type Informationsobjekt {
+    id: String! @constraint(nonBlank: true)
+    version: Int! @constraint(min: 1)
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Regelutfall.java
+type Regelutfall {
+    typ: Regelutfallstyp!
+    varde: String
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Tjansteanteckning.java
+type Tjansteanteckning implements Basuppgift {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    skapadTS: ZonedDateTime!
+    utforare: IDTyp!
+    rubrik: String!
+    anteckning: String!
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Uppgift.java
+type Uppgift implements Basuppgift {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    skapadTS: ZonedDateTime!
+    utforare: IDTyp!
+    planeradTillTS: ZonedDateTime!
+    utfordTS: ZonedDateTime
+    uppgiftsstatus: Uppgiftsstatustyp!
+    fssaInfo: FSSAInformationstyp!
+    avserUppgiftsspecifikation: Uppgiftsspecifikation!
+    aktivitetId: String
+    underlag: [Uppgiftsdata]!
+    resultat: [Uppgiftsdata]!
+    utfall: Regelutfall
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Uppgiftsdata.java
+type Uppgiftsdata {
+    informationsobjektsId: String!
+    informationsobjektsVersion: Int! @constraint(min: 1)
+    avserInformationsobjekt: Informationsobjekt!
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Uppgiftsspecifikation.java
+type Uppgiftsspecifikation {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String! @constraint(nonBlank: true)
+    uppgiftsbeskrivning: String! @constraint(nonBlank: true)
+    verksamhetslogiktyp: Verksamhetslogiktyper!
+    behorighetsroll: Behorighetsroll!
+    applikationsId: String! @constraint(nonBlank: true)
+    guiURL: String! @constraint(nonBlank: true)
+    avserRegler: [Regel]!
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/Uppgiftsstatustyp.java
+type Uppgiftsstatustyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    uppgiftsstatus: Uppgiftsstatus!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.handlaggning.uppgift.processbeskrivning
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/processbeskrivning/AbstraktProcessbeskrivning.java
+type AbstraktProcessbeskrivning {
+    id: String! @constraint(nonBlank: true)
+    bpmnUrl: String! @constraint(nonBlank: true)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String!
+    avserHandlaggningsspecifikation: [Handlaggningsspecifikation]! @constraint(minItems: 1)
+    harAktiviteter: [Aktivitet]! @constraint(minItems: 1)
+}
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/processbeskrivning/Aktivitet.java
+type Aktivitet {
+    aktivitetID: String! @constraint(nonBlank: true)
+    namn: String! @constraint(nonBlank: true)
+    beskrivning: String!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.handlaggning.uppgift.regelutfall
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/handlaggning/uppgift/regelutfall/Regelutfallstyp.java
+type Regelutfallstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    regelutfall: Regelutfallstyper!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.inkomst
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/inkomst/Inkomst.java
+interface Inkomst {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserFysiskPerson: FysiskPerson!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/InkomstAvKapital.java
+type InkomstAvKapital implements Inkomst {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserFysiskPerson: FysiskPerson!
+    inkomstAvKapitalValue: String
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/InkomstAvNaringsverksamhet.java
+type InkomstAvNaringsverksamhet implements Inkomst {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserFysiskPerson: FysiskPerson!
+    inkomstAvNaringsverksamhetValue: String
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/InkomstAvTjanst.java
+type InkomstAvTjanst implements Inkomst {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserFysiskPerson: FysiskPerson!
+    avserAnstallningar: AnstallningKontrakt!
+    avserSpecificeradeErsattningsperioder: [SpecificeradErsattningsperiod]!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.inkomst.anstallning
+# -----------------------------------------------------------------------------
+
+# Gemensamt SDL-kontrakt för Anstallning och Bisyssla; ingen ny domänklass.
+interface AnstallningKontrakt {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    anstallninggradProcent: Int! @constraint(min: 1)
+    forstaAnstallningsdag: ZonedDateTime!
+    sistaAnstallningsdag: ZonedDateTime
+    harAvtalMedOrganisation: Organisationer!
+    avserFysiskPerson: FysiskPerson!
+    avserRoll: Yrkesroll!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/anstallning/Anstallning.java
+type Anstallning implements AnstallningKontrakt {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    anstallninggradProcent: Int! @constraint(min: 1)
+    forstaAnstallningsdag: ZonedDateTime!
+    sistaAnstallningsdag: ZonedDateTime
+    harAvtalMedOrganisation: Organisationer!
+    avserFysiskPerson: FysiskPerson!
+    avserRoll: Yrkesroll!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/anstallning/AvtaladLon.java
+type AvtaladLon {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    gallerForAnstallning: AnstallningKontrakt!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/anstallning/AvtaladLoneforman.java
+type AvtaladLoneforman {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    typAvLoneforman: AvtaladLoneformanstyp!
+    gallerForAnstallning: AnstallningKontrakt!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/anstallning/AvtaladLoneformanstyp.java
+type AvtaladLoneformanstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    loneforman: Loneformaner!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/anstallning/Bisyssla.java
+type Bisyssla implements AnstallningKontrakt {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    anstallninggradProcent: Int! @constraint(min: 1)
+    forstaAnstallningsdag: ZonedDateTime!
+    sistaAnstallningsdag: ZonedDateTime
+    harAvtalMedOrganisation: Organisationer!
+    avserFysiskPerson: FysiskPerson!
+    avserRoll: Yrkesroll!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.inkomst.ersattning
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/inkomst/ersattning/Ersattningsrad.java
+type Ersattningsrad {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    ersattningsradTyp: ErsattningsradTyp!
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    belopp: Float!
+    tillhorSpecificeradErsattningsperiod: SpecificeradErsattningsperiod!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/ersattning/ErsattningsradTyp.java
+type ErsattningsradTyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    ersattningsradTyp: Ersattningsradtyper!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/ersattning/Ersattningstyp.java
+type Ersattningstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    ersattningstyp: Ersattningstyper!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/ersattning/SpecificeradErsattningsperiod.java
+type SpecificeradErsattningsperiod {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    ersattningsSummaForPeriod: Float!
+    gallerForUtbetaldAllmanErsattning: UtbetaldAllmanErsattning
+    gallerForAnstallning: AnstallningKontrakt
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/ersattning/UtbetaldAllmanErsattning.java
+type UtbetaldAllmanErsattning {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    ersattningsSummaForPeriod: Float!
+}
+
+# Källa: se/fk/mimer/datamodel/inkomst/ersattning/UtbetaldAllmanErsattningsrad.java
+type UtbetaldAllmanErsattningsrad {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    ersattningstyp: Ersattningstyp!
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    belopp: Float!
+    tillhorUtbetaldAllmanErsattning: UtbetaldAllmanErsattning!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.organisation
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/organisation/JuridiskFormkod.java
+type JuridiskFormkod {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    kod: JuridiskFormkodKoder!
+}
+
+# Källa: se/fk/mimer/datamodel/organisation/Organisation.java
+type Organisation {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    organisationsFormkod: OrganisationsForm!
+    juridiskFormkod: JuridiskFormkod!
+    organisationsIdentitetskod: OrganisationsIdentitet!
+}
+
+# Källa: se/fk/mimer/datamodel/organisation/OrganisationsForm.java
+type OrganisationsForm {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    kod: OrganisationsFormkoder!
+}
+
+# Källa: se/fk/mimer/datamodel/organisation/OrganisationsIdentitet.java
+type OrganisationsIdentitet {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    kod: OrganisationsIdentitetsKoder!
+    varde: String!
+}
+
+# Källa: se/fk/mimer/datamodel/organisation/Organisationsenhet.java
+type Organisationsenhet {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    namn: String! @constraint(nonBlank: true)
+    kod: String! @constraint(nonBlank: true)
+    tillhorOrganisationsenhet: Organisationsenhet
+    tillhorOrganisation: Organisation!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.person
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/person/EnskildNaringsidkare.java
+type EnskildNaringsidkare {
+    id: UUID!
+    value: String
+}
+
+# Källa: se/fk/mimer/datamodel/person/Funktionar.java
+type Funktionar {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    organisationsFormkod: OrganisationsFormkoder!
+    juridiskFormkod: JuridiskFormkodKoder!
+    organisationsIdentitet: OrganisationsIdentitetsKoder!
+    harFunktionIOrganisation: Organisationer!
+    arPerson: FysiskPerson!
+}
+
+# Källa: se/fk/mimer/datamodel/person/FysiskPerson.java
+type FysiskPerson {
+    id: String! @constraint(nonBlank: true)
+    efternamn: String! @constraint(nonBlank: true)
+    fornamn: String! @constraint(nonBlank: true)
+    kon: String! @constraint(nonBlank: true)
+    adress: Adress
+}
+
+# Källa: se/fk/mimer/datamodel/person/Individ.java
+type Individ {
+    id: UUID!
+}
+
+# Källa: se/fk/mimer/datamodel/person/Persontyp.java
+type Persontyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    idTyp: IDTyp!
+    arEnIndivid: Individ!
+    juridiskPersonForOrganisation: Organisationer
+    fysiskPerson: FysiskPerson
+    enskildNaringsidkare: EnskildNaringsidkare
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.person.adress
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/person/adress/Adress.java
+interface Adress {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+}
+
+# Källa: se/fk/mimer/datamodel/person/adress/Folkbokforingsadress.java
+type Folkbokforingsadress implements Adress {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    careOf: String
+    utdelningsadress1: String! @constraint(nonBlank: true)
+    utdelningsadress2: String
+    postnummer: String! @constraint(nonBlank: true)
+    postort: String! @constraint(nonBlank: true)
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/IDTyper.java
+enum IDTyper @referenceData {
+    PERSONNUMMER
+    KUNDID
+    KORTNUMMER
+    ORGANISATIONSNUMMER
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/Land.java
+enum Land @referenceData {
+    SVERIGE
+    FINLAND
+    NORGE
+    DANMARK
+    ISLAND
+    GRONLAND
+    TYSKLAND
+    FRANKRIKE
+    SPANIEN
+    PORTUGAL
+    NEDERLANDERNA
+    BELGIEN
+    LUXEMBURG
+    ANDORRA
+    ESTLAND
+    LETTLAND
+    LITAUEN
+    POLEN
+    TJECKIEN
+    OSTERRIKE
+    SCHWEIZ
+    ITALIEN
+    SLOVAKIEN
+    SLOVENIEN
+    KROATIEN
+    GREKLAND
+    BULGARIEN
+    RUMANIEN
+    UNGERN
+    IRLAND
+    UKRAINA
+    BELARUS
+    MOLDAVIEN
+    BOSNIEN_OCH_HERCEGOVINA
+    SERBIEN
+    MONTENEGRO
+    KOSOVO
+    ALBANIEN
+    NORDMAKEDONIEN
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/Periodisering.java
+enum PeriodiseringReferensdata @referenceData {
+    DAG
+    VECKA
+    MANAD
+    AR
+    ENGANGS
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/Uppgiftsstatus.java
+enum Uppgiftsstatus @referenceData {
+    PLANERAD
+    TILLDELAD
+    AVSLUTAD
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/VerksamhetslogikBenamningar.java
+enum VerksamhetslogikBenamningar @referenceData {
+    A
+    B
+    C
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.anvandare
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/anvandare/ErbjudnaDatamangderEnum.java
+enum ErbjudnaDatamangderEnum @referenceData {
+    FASTSTALLD_SJUKPENNING
+    YRKAD_SJUKPENNING
+    FASTSTALLD_NARSTAENDPENNING
+    FASTSTALLD_BOSTADSBIDRAG
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/anvandare/ErbjudnaDatamangdsgrupperEnum.java
+enum ErbjudnaDatamangdsgrupperEnum @referenceData {
+    FASTSTALLDA_DAGPENNINGAR_SFB
+    ALLA_TYPER_AV_FASTSTALLDA_BOSTADSBIDRAG
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/anvandare/Teamtyper.java
+enum Teamtyper @referenceData {
+    PRODUKTIONSTEAM
+    UTVECKLINGSTEAM
+    SAKERHETSTEAM
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/anvandare/Yrkesroller.java
+enum Yrkesroller @referenceData {
+    HANDLAGGARE
+    SPECIALIST
+    IT_ARKITEKT
+    SYSTEMUTVECKLARE
+    LOSNINGSARKITEKT
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.anvandare.behorighet
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/anvandare/behorighet/Behorighetsrolltyper.java
+enum Behorighetsrolltyper @referenceData {
+    GEN_SID_HANDLAGGARE
+    SJP_HANDLAGGARE
+    SJP_SPECIALIST
+    SJP_FOREBYGGANDE_HANDLAGGARE
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.forman
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/forman/Ingangstyper.java
+enum Ingangstyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}, {name: "avserProdukttyp", type: "Produkttyper"}]) {
+    ANSOKA_OM_SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansoka-om-sjukpenning", version: 1, namn: "Ansöka om sjukpenning", kod: "ansoka-om-sjukpenning")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["SJUKPENNING"], many: false)
+    ANSOKA_OM_KOSTNADSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansoka-om-kostnadsersattning", version: 1, namn: "Ansöka om kostnadsersättning", kod: "ansoka-om-kostnadsersattning")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["SJUKPENNING"], many: false)
+    ANSOKA_OM_FOREBYGGANDE_SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansoka-om-forebyggande-sjukpenning", version: 1, namn: "Ansöka om förebyggande sjukpenning", kod: "ansoka-om-forebyggande-sjukpenning")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["SJUKPENNING"], many: false)
+    ANSOKA_OM_FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansoka-om-foraldrapenning", version: 1, namn: "Ansöka om föräldrapenning", kod: "ansoka-om-foraldrapenning")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+    GE_BORT_DAGAR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ge-bort-dagar", version: 1, namn: "Ge bort dagar", kod: "ge-bort-dagar")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+    ANSOKA_OM_NARSTAENDEPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansoka-om-narstaendepenning", version: 1, namn: "Ansöka om närståendepenning", kod: "ansoka-om-narstaendepenning")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["NARSTAENDEPENNING"], many: false)
+    BIDRAGSSPARR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/bsp", version: 1, namn: "Bidragsspärr", kod: "bsp")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["BIDRAGSSPARR"], many: false)
+    FA_DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/fa-dagpenning-till-totalforsvarspliktiga", version: 1, namn: "Få dagpenning till totaförsvarspliktiga", kod: "fa-dagpenning-till-totalforsvarspliktiga")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    ANSOK_OM_NARINGSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansok-om-naringsbidrag-till-totalforsvarspliktiga", version: 1, namn: "Ansök om Näringsbidrag till totalförsvarspliktiga", kod: "ansok-om-naringsbidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    ANSOK_OM_FAMILJEPENNING_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansok-om-familjepenning-till-totalforsvarspliktiga", version: 1, namn: "Ansök om Familjepenning till totalförsvarspliktiga", kod: "ansok-om-familjepenning-till-totalforsvarspliktiga")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    ANSOK_OM_BOSTADSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/ansok-om-bostadsbidrag-till-totalforsvarspliktiga", version: 1, namn: "Ansök om Bostadsbidrag till totalförsvarspliktiga", kod: "ansok-om-bostadsbidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    FA_BEGRAVNINGSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/ingangstyper/fa-begravningsbidrag-till-totalforsvarspliktiga", version: 1, namn: "Få Begravningsbidrag till totalförsvarspliktiga", kod: "fa-begravningsbidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "avserProdukttyp", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/forman/Produkttyper.java
+enum Produkttyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}, {name: "tillhorOrganisationsenhet", type: "Organisationsenheter"}]) {
+    SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/sjukpenning", version: 1, namn: "Sjukpenning", kod: "sjukpenning")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    BIDRAGSSPARR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/bsp", version: 1, namn: "Bidragsspärr", kod: "bsp")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    REHABILITERINGSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/rehabiliteringsersattning", version: 1, namn: "Rehabiliteringsersättning", kod: "rehabiliteringsersattning")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    FOREBYGGANDE_SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/forebyggande-sjukpenning", version: 1, namn: "Förebyggande sjukpenning", kod: "forebyggande-sjukpenning")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    BOSTADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/bostadsbidrag", version: 1, namn: "Bostadsbidrag", kod: "bostadsbidrag")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    TILLFALLIG_FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/tillfallig-foraldrapenning", version: 1, namn: "Tillfällig föräldrapenning", kod: "tillfallig-foraldrapenning")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/foraldrapenning", version: 1, namn: "Föräldrapenning", kod: "foraldrapenning")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    UNDERHALLSSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/underhallsstod", version: 1, namn: "Underhållsstöd", kod: "underhallsstod")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    NARSTAENDEPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/narstaendepenning", version: 1, namn: "Närståendepenning", kod: "narstaendepenning")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+    DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/dagpenning-till-totalforsvarspliktiga", version: 1, namn: "Dagpenning till totalförsvarspliktiga", kod: "dagpenning-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["NATIONELL_TANDVARD_INTERNATIONELL_VARD_OCH_ARBETSMARKNADSSTOD"], many: false)
+    FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/familjebidrag-till-totalforsvarspliktiga", version: 1, namn: "Familjebidrag till Totalförsvarspliktiga", kod: "familjebidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["NATIONELL_TANDVARD_INTERNATIONELL_VARD_OCH_ARBETSMARKNADSSTOD"], many: false)
+    GEMENSAM
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/produkttyper/gemensam", version: 1, namn: "Gemensam produkt", kod: "gemensam")
+        @referenceRelation(field: "tillhorOrganisationsenhet", type: "Organisationsenheter", values: ["FORSAKRINGSKASSAN"], many: false)
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/forman/Sakfragetyper.java
+enum Sakfragetyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}, {name: "tillhorProdukt", type: "Produkttyper"}, {name: "initierasAvIngang", type: "Ingangstyper"}]) {
+    AKTIVITETSERSATTNING_I_FORM_AV_GARANTIERSATTNING_OCH_INKOMSTRELATERAD_AKTIVITETSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/aktivitetsersattning-i-form-av-garantiersattning-och-inkomstrelaterad-aktivitetsersattning", version: 1, namn: "Aktivitetsersättning i form av garantiersättning och inkomstrelaterad aktivitetsersättning", kod: "aktivitetsersattning-i-form-av-garantiersattning-och-inkomstrelaterad-aktivitetsersattning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    ARBETSHJALPMEDEL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/arbetshjalpmedel", version: 1, namn: "Arbetshjälpmedel", kod: "arbetshjalpmedel")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    ARBETSSKADELIVRANTA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/arbetsskadelivranta", version: 1, namn: "Arbetsskadelivränta", kod: "arbetsskadelivranta")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    ARBETSSKADESJUKPENNING_FOR_KARENSDAGAR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/arbetsskadesjukpenning-for-karensdagar", version: 1, namn: "Arbetsskadesjukpenning för karensdagar", kod: "arbetsskadesjukpenning-for-karensdagar")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    ERSATTNING_FOR_TANDVARD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/ersattning-for-tandvard", version: 1, namn: "Ersättning för tandvård", kod: "ersattning-for-tandvard")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SARSKILDA_HJALPMEDEL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sarskilda-hjalpmedel", version: 1, namn: "Särskilda hjälpmedel", kod: "sarskilda-hjalpmedel")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKVARD_UTOMLANDS
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukvard-utomlands", version: 1, namn: "Sjukvård utomlands", kod: "sjukvard-utomlands")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKVARD_I_SVERIGE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukvard-i-sverige", version: 1, namn: "Sjukvård i Sverige", kod: "sjukvard-i-sverige")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    ASSISTANSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/assistansersattning", version: 1, namn: "Assistansersättning", kod: "assistansersattning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    ALLMANT_BARNBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/allmant-barnbidrag", version: 1, namn: "Allmänt barnbidrag", kod: "allmant-barnbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    FORLANGT_BARNBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/forlangt-barnbidrag", version: 1, namn: "Förlängt barnbidrag", kod: "forlangt-barnbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    FLERBARNSTILLAGG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/flerbarnstillagg", version: 1, namn: "Flerbarnstillägg", kod: "flerbarnstillagg")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    GRUNDBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/grundbidrag", version: 1, namn: "Grundbidrag", kod: "grundbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    ANSKAFFNINGSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/anskaffningsbidrag", version: 1, namn: "Anskaffningsbidrag", kod: "anskaffningsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    TILLAGGSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/tillaggsbidrag", version: 1, namn: "Tilläggsbidrag", kod: "tillaggsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    ANPASSNINGSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/anpassningsbidrag", version: 1, namn: "Anpassningsbidrag", kod: "anpassningsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    KORKORTSUTBILDNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/korkortsutbildning", version: 1, namn: "Körkortsutbildning", kod: "korkortsutbildning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    SLUTLIG_BOSTADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/slutlig-bostadsbidrag", version: 1, namn: "Slutlig bostadsbidrag", kod: "slutlig-bostadsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["BOSTADSBIDRAG"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    PRELIMINART_BOSTADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/preliminart-bostadsbidrag", version: 1, namn: "Preliminärt bostadsbidrag", kod: "preliminart-bostadsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["BOSTADSBIDRAG"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    BOSTADSTILLAGG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/bostadstillagg", version: 1, namn: "Bostadstillägg", kod: "bostadstillagg")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["BOSTADSBIDRAG"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    SARSKILT_BOSTADSTILLAGG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sarskilt-bostadstillagg", version: 1, namn: "Särskilt bostadstillägg", kod: "sarskilt-bostadstillagg")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["BOSTADSBIDRAG"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    MERKOSTNADSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/merkostnadsersattning", version: 1, namn: "Merkostnadsersättning", kod: "merkostnadsersattning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    MERKOSTNADSERSATTNING_MED_GARANTINIVA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/merkostnadsersattning-med-garantiniva", version: 1, namn: "Merkostnadsersättning med garantinivå", kod: "merkostnadsersattning-med-garantiniva")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    NARSTAENDEPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/narstaendepenning", version: 1, namn: "Närståendepenning", kod: "narstaendepenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["NARSTAENDEPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_NARSTAENDEPENNING"], many: false)
+    OMVARDNADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/omvardnadsbidrag", version: 1, namn: "Omvårdnadsbidrag", kod: "omvardnadsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    FERIEOMVARDNADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/ferieomvardnadsbidrag", version: 1, namn: "Ferieomvårdnadsbidrag", kod: "ferieomvardnadsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKERSATTNING_I_FORM_AV_GARANTIERSATTNING_OCH_INKOMSTRELATERAD_SJUKERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukersattning-i-form-av-garantiersattning-och-inkomstrelaterad-sjukersattning", version: 1, namn: "Sjukersättning i form av garantiersättning och inkomstrelaterad sjukersättning", kod: "sjukersattning-i-form-av-garantiersattning-och-inkomstrelaterad-sjukersattning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SMITTBARARPENNING_OCH_RESEKOSTNADSERSATTNING_TILL_SMITTBARARE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/smittbararpenning-och-resekostnadsersattning-till-smittbarare", version: 1, namn: "Smittbärarpenning och resekostnadsersattning till smittbärare", kod: "smittbararpenning-och-resekostnadsersattning-till-smittbarare")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    LIVRANTA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/livranta", version: 1, namn: "Livränta", kod: "livranta")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    KOSTNADER_FOR_LAKARVARD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/kostnader-for-lakarvard", version: 1, namn: "Kostnader for läkarvård", kod: "kostnader-for-lakarvard")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    KOSTNADER_FOR_SJUKVARD_I_SVERIGE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/kostnader-for-sjukvard-i-sverige", version: 1, namn: "Kostnader for sjukvård i Sverige", kod: "kostnader-for-sjukvard-i-sverige")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    TILLFALLIG_FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/tillfallig-foraldrapenning", version: 1, namn: "Tillfällig föräldrapenning", kod: "tillfallig-foraldrapenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/foraldrapenning", version: 1, namn: "Föräldrapenning", kod: "foraldrapenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    GRAVIDITETSPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/graviditetspenning", version: 1, namn: "Graviditetspenning", kod: "graviditetspenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    PAPPADAGAR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/pappadagar", version: 1, namn: "Pappadagar", kod: "pappadagar")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FORALDRAPENNING"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FORALDRAPENNING"], many: false)
+    UNDERHALLSSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/underhallsstod", version: 1, namn: "Underhållsstöd", kod: "underhallsstod")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    FORLANGT_UNDERHALLSSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/forlangt-underhallsstod", version: 1, namn: "Förlängt underhållsstöd", kod: "forlangt-underhallsstod")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    UTFYLLNADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/utfyllnadsbidrag", version: 1, namn: "Utfyllnadsbidrag", kod: "utfyllnadsbidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    REHABILITERINGSPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/rehabilitetspenning", version: 1, namn: "Rehabilitetspenning", kod: "rehabilitetspenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SARSKILT_BIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sarskilt-bidrag", version: 1, namn: "Särskilt bidrag", kod: "sarskilt-bidrag")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    REHABILITETSPENNING_TILL_SJOMAN_OCH_ARBETSGIVARINTRADE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berattigade-sakfragetyper/rehabilitetspenning-till-sjoman-och-arbetsgivarintrade", version: 1, namn: "Rehabilitetspenning till sjömän och arbetsgivarinträde", kod: "rehabilitetspenning-till-sjoman-och-arbetsgivarintrade")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    REHABILITERINGSPENNING_I_SARSKILDA_FALL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/rehabilitetspenning-i-sarskilda-fall", version: 1, namn: "Rehabilitetspenning i särskilda fall", kod: "rehabilitetspenning-i-sarskilda-fall")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    REHABILITERINGSPENNING_FRAN_ARBETSSKADEFORSAKRINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/rehabilitetspenning-fran-arbetsskadeforsakringen", version: 1, namn: "Rehabilitetspenning från arbetsskadeförsäkringen", kod: "rehabilitetspenning-fran-arbetsskadeforsakringen")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning", version: 1, namn: "Sjukpenning", kod: "sjukpenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKPENNING_I_FOREBYGGANDE_SYFTE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning-i-forebyggande-syfte", version: 1, namn: "Sjukpenning i förebyggande syfte", kod: "sjukpenning-i-forebyggande-syfte")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FOREBYGGANDE_SJUKPENNING"], many: false)
+    ERSATTNING_FOR_ARBETSRESOR_ISTALLET_FOR_SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/ersattning-for-arbetsresor-istallet-for-sjukpenning", version: 1, namn: "Ersättning för arbetsresor istället för sjukpenning", kod: "ersattning-for-arbetsresor-istallet-for-sjukpenning")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FOREBYGGANDE_SJUKPENNING"], many: false)
+    SJUKPENNING_TILL_SJOMAN_OCH_ARBETSGIVARINTRADE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning-till-sjoman-och-arbetsgivarintrade", version: 1, namn: "Sjukpenning till sjömän och arbetsgivarinträde", kod: "sjukpenning-till-sjoman-och-arbetsgivarintrade")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKPENNING_I_SARSKILDA_FALL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning-i-sarskilda-fall", version: 1, namn: "Sjukpenning i särskilda fall", kod: "sjukpenning-i-sarskilda-fall")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKPENNING_I_SARSKILDA_FALL_I_FOREBYGGANDE_SYFTE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning-i-sarskilda-fall-i-forebyggande-syfte", version: 1, namn: "Sjukpenning i särskilda fall i förebyggande syfte", kod: "sjukpenning-i-sarskilda-fall-i-forebyggande-syfte")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_FOREBYGGANDE_SJUKPENNING"], many: false)
+    SJUKPENNING_ENLIGT_STATLIGA_PERSONSKADESKYDDET
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning-enligt-statliga-personskadeskyddet", version: 1, namn: "Sjukpenning enligt det statliga personskadeskyddet", kod: "sjukpenning-enligt-statliga-personskadeskyddet")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    ARBETSSKADESJUKPENNING_FOR_STUDERANDE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/arbetsskadesjukpenning-for-studerande", version: 1, namn: "Arbetsskadesjukpenning för studerande", kod: "arbetsskadesjukpenning-for-studerande")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SARSKILD_SJUKPENNING_ENLIGT_STATLIGA_PERSONSKADESKYDDET
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berattigade-sakfragetyper/sarskild-sjukpenning-enligt-statliga-personskadeskyddet", version: 1, namn: "Särskild sjukpenning enligt statliga personskadeskyddet", kod: "sarskild-sjukpenning-enligt-statliga-personskadeskyddet")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    SJUKPENNING_FRAN_ARBETSSKADEFORSAKRINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sjukpenning-fran-arbetsskadeforsakringen", version: 1, namn: "Sjukpenning från arbetsskadeförsäkringen", kod: "sjukpenning-fran-arbetsskadeforsakringen")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    BIDRAGSSKYLDIGHET
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/bidragsskyldighet", version: 1, namn: "Bidragsskyldighet", kod: "bidragsskyldighet")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    OVERFORING_AV_DAGAR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/overforing-av-dagar", version: 1, namn: "Överföring av dagar", kod: "overforing-av-dagar")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["GE_BORT_DAGAR"], many: false)
+    SJUKPENNINGGRUNDANDE_INKOMST
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/sgi", version: 1, namn: "Sjukpenninggrundande inkomst", kod: "sgi")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_SJUKPENNING"], many: false)
+    BOENDETILLAGG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/boendetillagg", version: 1, namn: "Boendetillägg", kod: "boendetillagg")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["GEMENSAM"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOKA_OM_KOSTNADSERSATTNING"], many: false)
+    BIDRAGSSPARR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/bidragssparr", version: 1, namn: "Bidragsspärr", kod: "bsp")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["BIDRAGSSPARR"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["BIDRAGSSPARR"], many: false)
+    DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/dagpenning-till-totalforsvarspliktiga", version: 1, namn: "Dagpenning till totalförsvarspliktiga", kod: "dagpenning-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["FA_DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    NARINGSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/naringsbidrag-till-totalforsvarspliktiga", version: 1, namn: "Näringsbidrag till totalförsvarspliktiga", kod: "naringsbidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOK_OM_NARINGSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    FAMILJEPENNING_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/familjepenning-till-totalforsvarspliktiga", version: 1, namn: "Familjepenning till totalförsvarspliktiga", kod: "familjepenning-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOK_OM_FAMILJEPENNING_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    BOSTADSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/bostadsbidrag-till-totalforsvarspliktiga", version: 1, namn: "Bostadsbidrag till totalförsvarspliktiga", kod: "bostadsbidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["ANSOK_OM_BOSTADSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+    BEGRAVNINGSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetyper/begravningsbidrag-till-totalforsvarspliktiga", version: 1, namn: "Begravningsbidrag till totalförsvarspliktiga", kod: "begravningsbidrag-till-totalforsvarspliktiga")
+        @referenceRelation(field: "tillhorProdukt", type: "Produkttyper", values: ["FAMILJEBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+        @referenceRelation(field: "initierasAvIngang", type: "Ingangstyper", values: ["FA_BEGRAVNINGSBIDRAG_TILL_TOTALFORSVARSPLIKTIGA"], many: false)
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/forman/Sakfragetypkategorier.java
+enum Sakfragetypkategorier @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    DAGERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetypkategorier/dagersattning", version: 1, namn: "Dagersättning", kod: "dagersattning")
+    KOSTNADSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetypkategorier/kostnadsersattning", version: 1, namn: "Kostnadsersättning", kod: "konstnadsersattning")
+    ATGARD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/sakfragetypkategorier/atgard", version: 1, namn: "Åtgärd", kod: "atgard")
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.formansspecifik.bidragssparr
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/formansspecifik/bidragssparr/Bidragssparrstyper.java
+enum Bidragssparrstyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}, {name: "avserSakfragor", type: "[Sakfragetyper]"}]) {
+    AKTIVITETSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/aktivitetsersattning", version: 1, namn: "Aktivitetsersättning", kod: "aktivitetsersattning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["AKTIVITETSERSATTNING_I_FORM_AV_GARANTIERSATTNING_OCH_INKOMSTRELATERAD_AKTIVITETSERSATTNING"], many: true)
+    ARBETSHJALPMEDEL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/arbetshjalpmedel", version: 1, namn: "Arbetshjälpmedel", kod: "arbetshjalpmedel")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["ARBETSHJALPMEDEL"], many: true)
+    ARBETSSKADEERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/arbetsskadadeersattningar", version: 2, namn: "Arbetsskadeersättning", kod: "arbetsskadadeersattningar")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["ARBETSSKADELIVRANTA", "ARBETSSKADESJUKPENNING_FOR_KARENSDAGAR", "ERSATTNING_FOR_TANDVARD", "SARSKILDA_HJALPMEDEL", "SJUKVARD_UTOMLANDS", "SJUKVARD_I_SVERIGE"], many: true)
+    ASSISTANSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/assistansersattning", version: 1, namn: "Assistansersättning", kod: "assistansersattning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["ASSISTANSERSATTNING"], many: true)
+    BARNBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/barnbidrag", version: 1, namn: "Barnbidrag", kod: "barnbidrag")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["ALLMANT_BARNBIDRAG", "FORLANGT_BARNBIDRAG", "FLERBARNSTILLAGG"], many: true)
+    BILSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/bilstod", version: 1, namn: "Bilstöd", kod: "bilstod")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["GRUNDBIDRAG", "ANSKAFFNINGSBIDRAG", "TILLAGGSBIDRAG", "ANPASSNINGSBIDRAG", "KORKORTSUTBILDNING"], many: true)
+    BOENDETILLAGG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/boendetillagg", version: 2, namn: "Boendetillägg", kod: "boendetillagg")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["BOENDETILLAGG"], many: true)
+    BOSTADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/bostadsbidrag", version: 1, namn: "Bostadsbidrag", kod: "bostadsbidrag")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SLUTLIG_BOSTADSBIDRAG", "PRELIMINART_BOSTADSBIDRAG"], many: true)
+    BOSTADSTILLAGG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/bostadstillagg", version: 2, namn: "Bostadstillägg", kod: "bostadstillagg")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["BOSTADSTILLAGG", "SARSKILT_BOSTADSTILLAGG"], many: true)
+    FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/foraldrapenning", version: 1, namn: "Föräldrapenning", kod: "foraldrapenning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["FORALDRAPENNING"], many: true)
+    GRAVIDITETSPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/graviditetspenning", version: 1, namn: "Graviditetspenning", kod: "graviditetspenning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["GRAVIDITETSPENNING"], many: true)
+    MERKOSTNADSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/merkostnadsersattning", version: 1, namn: "Merkostnadsersättning", kod: "merkostnadsersattning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["MERKOSTNADSERSATTNING", "MERKOSTNADSERSATTNING_MED_GARANTINIVA"], many: true)
+    NARSTAENDEPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/narstaendepenning", version: 2, namn: "Närståendepenning", kod: "narstaendepenning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["NARSTAENDEPENNING"], many: true)
+    OMVARDNADSBIDRAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/omvardnadsbidrag", version: 1, namn: "Omvårdnadsbidrag", kod: "omvardnadsbidrag")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["OMVARDNADSBIDRAG", "FERIEOMVARDNADSBIDRAG"], many: true)
+    SJUKERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/sjukersattning", version: 1, namn: "Sjukersättning", kod: "sjukersattning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SJUKERSATTNING_I_FORM_AV_GARANTIERSATTNING_OCH_INKOMSTRELATERAD_SJUKERSATTNING"], many: true)
+    SMITTBARARERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/smittbararersattning", version: 1, namn: "Smittbärarersättning", kod: "smittbararersattning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SMITTBARARPENNING_OCH_RESEKOSTNADSERSATTNING_TILL_SMITTBARARE"], many: true)
+    STATLIGT_PERSONSKADESKYDD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/statligt-personskadeskydd", version: 1, namn: "Statligt personskadeskydd", kod: "statligt-personskadeskydd")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["LIVRANTA", "KOSTNADER_FOR_LAKARVARD", "SJUKVARD_I_SVERIGE", "SJUKVARD_UTOMLANDS", "ARBETSSKADESJUKPENNING_FOR_KARENSDAGAR", "ERSATTNING_FOR_TANDVARD", "SARSKILDA_HJALPMEDEL"], many: true)
+    TILLFALLIG_FORALDRAPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/tillfallig-foraldrapenning", version: 1, namn: "Tillfällig föräldrapenning", kod: "tillfallig-foraldrapenning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["TILLFALLIG_FORALDRAPENNING"], many: true)
+    UNDERHALLSSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/grofk-arende/bidragssparrstyper/underhallsstod", version: 1, namn: "Underhållsstöd", kod: "underhallsstod")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["UNDERHALLSSTOD", "FORLANGT_UNDERHALLSSTOD", "UTFYLLNADSBIDRAG"], many: true)
+    REHABILITERINGSERSATTNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/rehabiliteringsersattning", version: 1, namn: "Rehabiliteringsersättning", kod: "rehabiliteringsersattning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["REHABILITERINGSPENNING", "SARSKILT_BIDRAG", "REHABILITETSPENNING_TILL_SJOMAN_OCH_ARBETSGIVARINTRADE"], many: true)
+    REHABILITERINGSPENNING_I_SARSKILDA_FALL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/rehabiliteringspenning-i-sarskilda-fall", version: 1, namn: "Rehabiliteringspenning i särskilda fall", kod: "rehabiliteringspenning-i-sarskilda-fall")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["REHABILITERINGSPENNING_I_SARSKILDA_FALL"], many: true)
+    REHABILITERINGSPENNING_FRAN_ARBETSSKADE_FORSAKRINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/rehabiliteringspenning-fran-arbetsskadade-forsakringen", version: 2, namn: "Rehabiliteringspenning från arbetsskadeförsäkringen", kod: "rehabiliteringspenning-fran-arbetsskadade-forsakringen")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["REHABILITERINGSPENNING_FRAN_ARBETSSKADEFORSAKRINGEN"], many: true)
+    KAPITEL_27_SJUKPENNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/sjukpenning", version: 2, namn: "Sjukpenning (27 kap)", kod: "sjukpenning")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SJUKPENNING", "SJUKPENNING_I_FOREBYGGANDE_SYFTE", "ERSATTNING_FOR_ARBETSRESOR_ISTALLET_FOR_SJUKPENNING", "SJUKPENNING_TILL_SJOMAN_OCH_ARBETSGIVARINTRADE"], many: true)
+    SJUKPENNING_I_SARSKILDA_FALL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/sjukpenning-i-sarskilda-fall", version: 1, namn: "Sjukpenning i särskilda fall", kod: "sjukpenning-i-sarskilda-fall")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SJUKPENNING_I_SARSKILDA_FALL", "SJUKPENNING_I_SARSKILDA_FALL_I_FOREBYGGANDE_SYFTE"], many: true)
+    SJUKPENNING_ENLIGT_STATLIGA_PERSONSKADESKYDDET
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/sjukpenning-enligt-statliga-personskadeskyddet", version: 1, namn: "Sjukpenning enligt statliga personskadeskyddet", kod: "sjukpenning-enligt-statliga-personskadeskyddet")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SJUKPENNING_ENLIGT_STATLIGA_PERSONSKADESKYDDET", "ARBETSSKADESJUKPENNING_FOR_STUDERANDE", "SARSKILD_SJUKPENNING_ENLIGT_STATLIGA_PERSONSKADESKYDDET"], many: true)
+    SJUKPENNING_FRAN_ARBETSSKADEFORSAKRINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/bidragssparrstyper/sjukpenning-fran-arbetsskadeforsakringen", version: 2, namn: "Sjukpenning från arbetsskadeförsäkringen", kod: "sjukpenning-fran-arbetsskadeforsakringen")
+        @referenceRelation(field: "avserSakfragor", type: "Sakfragetyper", values: ["SJUKPENNING_FRAN_ARBETSSKADEFORSAKRINGEN", "ARBETSSKADESJUKPENNING_FOR_STUDERANDE"], many: true)
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.formansspecifik.ersattning
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/formansspecifik/ersattning/Beloppstyper.java
+enum Beloppstyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    INKOMSTBASERAD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/beloppstyper/inkomstbaserad", version: 1, namn: "Inkomstbaserad", kod: "inkomstbaserad")
+    GRUNDBELOPP
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/beloppstyper/grundbelopp", version: 1, namn: "Grundbelopp", kod: "grundbelopp")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/formansspecifik/ersattning/Berakningsgrunder.java
+enum Berakningsgrunder @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    BEDOMD_INKOMST
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berakningsgrunder/bedomd-inkomst", version: 1, namn: "Bedömd inkomst", kod: "bedomd-inkomst")
+    INKOMSTBASERAD_AKASSA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berakningsgrunder/inkomstbaserad-akassa", version: 1, namn: "Inkomstbaserad A-kassa", kod: "inkomstbaserad-akassa")
+    ARBETSBASERAD_AKASSA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berakningsgrunder/arbetsbaserad-akassa", version: 1, namn: "Arbetsbaserad A-kassa", kod: "arbetsbaserad-akassa")
+    SJUKPENNINGGRUNDANDE_INKOMST_A
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berakningsgrunder/sgi-a", version: 1, namn: "Sjukpenninggrundande inkomst A", kod: "sgi-a")
+    SJUKPENNINGGRUNDANDE_INKOMST_B
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/berakningsgrunder/sgi-a", version: 1, namn: "Sjukpenninggrundande inkomst B", kod: "sgi-b")
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.handlaggning
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/handlaggning/FSSAInformationstyper.java
+enum FSSAInformationstyper @referenceData {
+    HANDLAGGNING_PAGAR
+    VANTAR_PA_INFORMATION_FRAN_ANNAN_PART
+    VANTAR_PA_INFORMATION_FRAN_KUND
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/handlaggning/HandlaggningsIDTyper.java
+enum HandlaggningsIDTyper @referenceData {
+    FIFF
+    AST_ARENDE
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/handlaggning/Regelutfallstyper.java
+enum Regelutfallstyper @referenceData {
+    BOOLEAN
+    LISTA
+    BELOPP
+    STRANG
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.inkomst
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/inkomst/Ersattningsradtyper.java
+enum Ersattningsradtyper @referenceData {
+    LON
+    AVGANSVEDERLAG
+    FORALDRALON
+    OB_TILLAGG
+    FRANVARO
+    HYRA_FOR_UTRUSTNING
+    LONEVAXLING
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/inkomst/Ersattningstyper.java
+enum Ersattningstyper @referenceData {
+    CSN
+    SOCIALBIDRAG
+    SJUKPENNING
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/inkomst/Loneformaner.java
+enum Loneformaner @referenceData {
+    BIL
+    TELEFON
+    FORSAKRING
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.organisation
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/organisation/JuridiskFormkodKoder.java
+enum JuridiskFormkodKoder @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    AKTIEBOLAG_OVRIGA_49
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/aktiebolag-ovriga-49", version: 1, namn: "Övriga Aktiebolag", kod: "aktiebolag-ovriga-49")
+    ALLMANNA_FORSAKRINGSKASSOR_85
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/allmanna-forsakringskassor-85", version: 1, namn: "Allmänna försäkringskassor", kod: "allmanna-forsakringskassor-85")
+    ARBETSLOSHETSKASSOR_95
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/arbetsloshetskassor-95", version: 1, namn: "Arbetslöshetskassor", kod: "arbetsloshetskassor-95")
+    BANKAKTIEBOLAG_41
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/bankaktiebolag-41", version: 1, namn: "Bankaktiebolag", kod: "bankaktiebolag-41")
+    BOSTADSRATTSFORENING_53
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/bostadsrattsforening-53", version: 1, namn: "Bostadsrättsförening", kod: "bostadsrattsforening-53")
+    EKONOMISK_FORENING_51
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/ekonomisk-forening-51", version: 1, namn: "Ekonomisk förening", kod: "ekonomisk-forening-51")
+    ENKLA_BOLAG_21
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/enkla-bolag-21", version: 1, namn: "Enkla bolag", kod: "enkla-bolag-21")
+    ERIC_KONSORTIER_55
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/eric-konsortier-55", version: 1, namn: "ERIC-konsortier", kod: "eric-konsortier-55")
+    EUROPABOLAG_43
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/europabolag-43", version: 1, namn: "Europabolag", kod: "europabolag-43")
+    EUROPAKOOPERATIV_55
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/europakooperativ-55", version: 1, namn: "Europakooperativ", kod: "europakooperativ-55")
+    EUROPEISK_EKONOMISK_INTRESSEGRUPPERING_96
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/eeig-96", version: 1, namn: "Europeisk ekonomisk intressegruppering", kod: "eeig-96")
+    EUROPEISK_GRUPPERING_FOR_TERRITORIELT_SAMARBETE_55
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/egts-55", version: 1, namn: "Europeisk gruppering for territorielt samarbete", kod: "egts-55")
+    EUROPEISKA_POLITISKA_PARTIER_55
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/europeiska-politiska-partier-55", version: 1, namn: "Europeiska politiska partier", kod: "europeiska-politiska-partier-55")
+    EUROPEISKA_POLITISKA_STIFTELSER_55
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/europeiska-politiska-stiftelser-55", version: 1, namn: "Europeiska politiska stiftelser", kod: "europeiska-politiska-stiftelser-55")
+    FAMILJESTIFTELSER_71
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/familjestiftelser-71", version: 1, namn: "Familjestiftelser", kod: "familjestiftelser-71")
+    FISKEVARDSAMRADESFORENINGAR_98
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/fiskevardsamradeforeningar-98", version: 1, namn: "Fiskevårdsamrådesföreningar", kod: "fiskevardsamradeforeningar-98")
+    FORSAKRINGSAKTIEBOLAG_42
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/forakringsaktiebolag-42", version: 1, namn: "Försäkringsaktiebolag", kod: "forakringsaktiebolag-42")
+    FORSAKRINGSFORENINGAR_94
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/forsakringsforeningar-94", version: 1, namn: "Försäkringsföreningar", kod: "forsakringsforeningar-94")
+    HANDELSBOLAG_31
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/handelsbolag-31", version: 1, namn: "Handelsbolag", kod: "handelsbolag-31")
+    HYPOTEKSFORENINGAR_88
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/hypoteksforeningar-88", version: 1, namn: "Hypoteksföreningar", kod: "hypoteksforeningar-88")
+    IDEELLA_FORENINGAR_61
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/ideella-foreningar-61", version: 1, namn: "Ideella föreningar", kod: "ideella-foreningar-61")
+    KOMMANDITBOLAG_31
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/kommanditbolag-31", version: 1, namn: "Kommanditbolag", kod: "kommanditbolag-31")
+    KOMMUNALFORBUND_83
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/kommunalforbund-83", version: 1, namn: "Kommunalförbund", kod: "kommunalforbund-83")
+    KOMMUNER_82
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/kommuner-82", version: 1, namn: "Kommuner", kod: "kommuner-82")
+    KOOPERATIVA_HYRESRATTSFORENINGAR_54
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/kooperativa-hyresrattsforeningar-54", version: 1, namn: "Kooperativa hyresrättsföreningar", kod: "kooperativa-hyresrattsforeningar-54")
+    MEDLEMSBANKER_93
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/medlembanker-93", version: 1, namn: "Medlemsbanker", kod: "medlembanker-93")
+    OFFENTLIGA_KORPORATIONER_OCH_ANSTALTER_87
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/offentliga-korporationer-och-anstalter-87", version: 1, namn: "Offentliga korporationer och anstalter", kod: "offentliga-korporationer-och-anstalter-87")
+    OSKIFTADE_DODSBON_91
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/oskiftade-dodsbon-91", version: 1, namn: "Oskiftade dödsbon", kod: "oskiftade-dodsbon-91")
+    PARTREDERIER_22
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/partrederier-22", version: 1, namn: "Partrederier", kod: "partrederier-22")
+    REGIONALA_STATLIGA_MYNDIGHETER_89
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/regionala-statliga-myndigheter-89", version: 1, namn: "Regionala statliga myndigheter", kod: "regionala-statliga-myndigheter-89")
+    REGIONER_84
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/regioner-84", version: 1, namn: "Regioner", kod: "regioner-84")
+    REGISTRERADE_TROSSAMFUND_63
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/registrerade-trossamfund-63", version: 1, namn: "Registrerade trossamfund", kod: "registrerade-trossamfund-63")
+    SAMFALLIGHETSFORENINGAR_62
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/samfallighetsforeningar-62", version: 1, namn: "Samfällighetsföreningar", kod: "samfallighetsforeningar-62")
+    SPARBANKER_93
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/sparbanker-93", version: 1, namn: "Sparbanker", kod: "sparbanker-93")
+    STATLIGA_MYNDIGHETER_81
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/statliga-myndigheter-81", version: 1, namn: "Statliga myndigheter", kod: "statliga-myndigheter-81")
+    UTLANDSKA_BANKERS_FILIALER_96
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/utlandska-bankers-filialer-96", version: 1, namn: "Utländska bankers filialer", kod: "utlandska-bankers-filialer-96")
+    UTLANDSKA_FORETAGS_FILIALER_96
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/utlandska-foretags-filialer-96", version: 1, namn: "Utländska företags filialer", kod: "utlandska-foretags-filialer-96")
+    VATTENFORBUND_98
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/vattenforbund-98", version: 1, namn: "Vattenförbund", kod: "vattenforbund-98")
+    VILTVARDSOMRADESFORENINGAR_98
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/vilvardsomradesforeningar-98", version: 1, namn: "Viltvårdsområdesföreningar", kod: "vilvardsomradesforeningar-98")
+    OMSESIDIGA_FORSAKRINGSBOLAG_92
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/omsesidiga-forsakringsbolag-92", version: 1, namn: "Ömsesidiga försäkringsbolag", kod: "omsesidiga-forsakringsbolag-92")
+    OVRIGA_STIFTELSER_72
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/juridiska-formkoder/ovriga-stiftelser-72", version: 1, namn: "Övriga stiftelser", kod: "ovriga-stiftelser-72")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/organisation/Organisationer.java
+enum Organisationer @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "organisationsFormkod", type: "OrganisationsFormkoder"}, {name: "juridiskFormkodKod", type: "JuridiskFormkodKoder"}, {name: "organisationsIdentitetsKod", type: "OrganisationsIdentitetsKoder"}, {name: "kod", type: "String"}]) {
+    FORSAKRINGSKASSAN
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/forsakringskassan", version: 1, kod: "forsakringskassan")
+        @referenceRelation(field: "organisationsFormkod", type: "OrganisationsFormkoder", values: ["FK"], many: false)
+        @referenceRelation(field: "juridiskFormkodKod", type: "JuridiskFormkodKoder", values: ["STATLIGA_MYNDIGHETER_81"], many: false)
+        @referenceRelation(field: "organisationsIdentitetsKod", type: "OrganisationsIdentitetsKoder", values: ["ORGANISATIONSNUMMER"], many: false)
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/organisation/OrganisationsFormkoder.java
+enum OrganisationsFormkoder @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    AB
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/ab", version: 1, namn: "Aktiebolag", kod: "ab")
+    BAB
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/bab", version: 1, namn: "Bankaktiebolag", kod: "bab")
+    FAB
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/fab", version: 1, namn: "Föreningsaktiebolag", kod: "fab")
+    HB
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/hb", version: 1, namn: "HB", kod: "hb")
+    KB
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/kb", version: 1, namn: "KB", kod: "kb")
+    SE
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/se", version: 1, namn: "SE", kod: "se")
+    SCE
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/sce", version: 1, namn: "SCE", kod: "sce")
+    EEIG
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/eeig", version: 1, namn: "EEIG", kod: "EEIG")
+    EGTS
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/egts", version: 1, namn: "EGTS", kod: "egts")
+    EF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/ef", version: 1, namn: "EF", kod: "ef")
+    BRF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/brf", version: 1, namn: "Bostadsrättsförening", kod: "brf")
+    BF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/bf", version: 1, namn: "BF", kod: "bf")
+    KHF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/khf", version: 1, namn: "KHF", kod: "khf")
+    IF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/if", version: 1, namn: "IF", kod: "if")
+    SF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/sf", version: 1, namn: "SF", kod: "SF")
+    FVOF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/fvof", version: 1, namn: "FVOF", kod: "FVOF")
+    VVOF
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/vvof", version: 1, namn: "VVOF", kod: "VVOF")
+    SB
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/sb", version: 1, namn: "SB", kod: "sb")
+    A_KASSA
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/a-kassa", version: 1, namn: "Arbetslöshetskassa", kod: "a-kassa")
+    PR
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/pr", version: 1, namn: "PR", kod: "pr")
+    ERIC
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/eric", version: 1, namn: "ERIC", kod: "eric")
+    FK
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisations-formkoder/fk", version: 1, namn: "Försäkringskassan", kod: "fk")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/organisation/OrganisationsIdentitetsKoder.java
+enum OrganisationsIdentitetsKoder @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    ORGANISATIONSNUMMER
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisationsidentitetskoder/organisationsnummer", version: 1, namn: "Organisationsnummer", kod: "organisationsnummer")
+    IDENTITETSBETECKNING_PERSON
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisationsidentitetskoder/identitetsbeteckning-person", version: 1, namn: "Identitetsbeteckning person", kod: "identitetsbeteckning-person")
+    UTLANDS_IDENTITETSBETECKNING
+        @referenceValue(id: "https://data.sfa.se/fk/bolagsverket/organisationsidentitetskoder/utlands-identitetsbeteckning", version: 1, namn: "Utlands identitetsbeteckning", kod: "utlands-identitetsbeteckning")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/organisation/Organisationsenheter.java
+enum Organisationsenheter @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}, {name: "tillhorOrganisation", type: "Organisationer"}]) {
+    FORSAKRINGSKASSAN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/forsakringskassan", version: 1, namn: "Forsäkringskassan", kod: "forsakringskassan")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    NATIONELL_TANDVARD_INTERNATIONELL_VARD_OCH_ARBETSMARKNADSSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/na", version: 1, namn: "Nationell tandvård, internationell vård och arbetsmarknadsstöd", kod: "na")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    BARN_OCH_FAMILJ
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/bf", version: 1, namn: "Barn och familj", kod: "bf")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    FUNKTIONSNEDSATTNING_OCH_VARAKTIGT_NEDSATT_ARBETSFORMAGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/fv", version: 1, namn: "Funktionsnedsättning och varaktigt nedsatt arbetsförmåga", kod: "fv")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    GEMENSAMMA_FORSAKRINGSFRAGOR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/gf", version: 1, namn: "Gemensamma försäkringsfrågor", kod: "gf")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    SJUKFORSAKRING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/sf", version: 1, namn: "Sjukförsäkring", kod: "sf")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    BIDRAGSBROTTSAVDELNINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/ba", version: 1, namn: "Bidragsbrottsavdelningen", kod: "ba")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    HR_AVDELNINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/hr", version: 1, namn: "HR‑avdelningen", kod: "hr")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    IT_AVDELNINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/it", version: 1, namn: "IT‑avdelningen", kod: "it")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    KOMMUNIKATIONSAVDELNINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/ka", version: 1, namn: "Kommunikationsavdelningen", kod: "ka")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    LEDNINGSSTOD_OCH_ANALYS
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/la", version: 1, namn: "Ledningsstöd och analys", kod: "la")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    RATTSAVDELNINGEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/ra", version: 1, namn: "Rättsavdelningen", kod: "ra")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+    VERKSAMHETSSTOD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/organisationsenheter/vs", version: 1, namn: "Verksamhetsstöd", kod: "vs")
+        @referenceRelation(field: "tillhorOrganisation", type: "Organisationer", values: ["FORSAKRINGSKASSAN"], many: false)
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.person
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/person/Foretradartyp.java
+enum Foretradartyp @referenceData {
+    OMBUD
+    GODMAN
+    STALLFORETRADARE
+    FULLMAKT
+    SAMTYCKE
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/person/Funktionarstyp.java
+enum Funktionarstyp @referenceData {
+    VD
+    FIRMATECKNARE
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.sakfraga.medanknytningtillformaner
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/sakfraga/medanknytningtillformaner/Bidragssparrgrund.java
+enum Bidragssparrgrund @referenceData {
+    UTLANDSVISTELSE
+    UTLANDSVISTELSE_BOSATTNIING
+    BROTTSMISSTANKE
+    DOMT_BROTT
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/sakfraga/medanknytningtillformaner/IngenSparrAnledning.java
+enum IngenSparrAnledning @referenceData {
+    OSKALIGT_PGA_BARNETS_BASTA
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/sakfraga/medanknytningtillformaner/SFBInkomsttyper.java
+enum SFBInkomsttyper @referenceData {
+    SGI_A
+    SGI_B
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.sakfraga.stallningstagande
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/sakfraga/stallningstagande/Stallningstagandetyper.java
+enum Stallningstagandetyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    ARBETSFORMAGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagandetyper/arbetsformaga", version: 1, namn: "Arbetsförmåga", kod: "arbetsformaga")
+    FTH
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagandetyper/fth", version: 1, namn: "FTH", kod: "fth")
+    INKOMST_XX
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagandetyper/inkomst-xx", version: 1, namn: "Inkomst XX", kod: "inkomst-xx")
+    BOENDEKOSTNAD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagandetyper/boendekostnad", version: 1, namn: "Boendekostnad", kod: "boendekostnad")
+    FORSORJNINGSKOSTNAD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagandetyper/forsorjningskostnad", version: 1, namn: "Försörjningskostnad", kod: "forsorjningskostnad")
+    KVALIFICERING_TILL_SOCIALFORSAKRINGSBALKEN
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagandetyper/kvalificering-till-socialforsakringsbalken", version: 1, namn: "Kvalificering till Socialförsäkringsbalken", kod: "kvalificering-till-socialforsakringsbalken")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/sakfraga/stallningstagande/StallningstagnaInkomsttyper.java
+enum StallningstagnaInkomsttyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    PGI
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/pgi", version: 1, namn: "PGI", kod: "pgi")
+    BGI
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/bgi", version: 1, namn: "BGI", kod: "bgi")
+    HUSHALLSINKOMST
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/hushallsinkomst", version: 1, namn: "Hushållsinkomst", kod: "hushallsinkomst")
+    INKOMSTFORMAGA_FORE_SKATT
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/inkomstformaga-fore-skatt", version: 1, namn: "Inkomstförmåga före skatt", kod: "inkomstformaga-fore-skatt")
+    INKOMSTFORMAGA_EFTER_SKATT
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/inkomstformaga-efter-skatt", version: 1, namn: "Inkomstförmåga efter skatt", kod: "inkomstformaga-efter-skatt")
+    LIVRANTEUNDERLAG
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/livranteunderlag", version: 1, namn: "Livränteunderlag", kod: "livranteunderlag")
+    ANTAGANDEINKOMST
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/antagandeinkomst", version: 1, namn: "Antagandeinkomst", kod: "antagandeinkomst")
+    BERAKNINGSUNDERLAG_FOR_DAGPENNING_TILL_TOTALFORSVARSPLIKTIGA
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnainkomsttyper/berakningsunderlag-for-dagpenning-till-totalforsvarspliktiga", version: 1, namn: "Beräkningsunderlag för dagpenning till totalförsvarspliktiga", kod: "berakningsunderlag-for-dagpenning-till-totalforsvarspliktiga")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/sakfraga/stallningstagande/StallningstagnaKostnadstyper.java
+enum StallningstagnaKostnadstyper @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    BOENDEKOSTNAD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnakostnadstyper/boendekostnad", version: 1, namn: "Boendekostnad", kod: "boendekostnad")
+    FORSORJNINGSKOSTNAD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/stallningstagnakostnadstyper/forsorjningskostnad", version: 1, namn: "Försörjningskostnad", kod: "forsorjningskostnad")
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.tjanstgoringitotalforsvaret
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/tjanstgoringitotalforsvaret/TjanstgoringITotalforsvaretLivscykelstatus.java
+enum TjanstgoringITotalforsvaretLivscykelstatus @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    AKTIV
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/livscykelstatus/aktiv", version: 1, namn: "Aktiv", kod: "aktiv")
+    ANNULLERAD
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/livscykelstatus/annullerad", version: 1, namn: "Annullerad", kod: "annullerad")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/tjanstgoringitotalforsvaret/TjanstgoringITotalforsvaretOrdertyp.java
+enum TjanstgoringITotalforsvaretOrdertyp @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    INKALLELSE
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/ordertyper/inkallelse", version: 1, namn: "Inkallelse", kod: "inkallelse")
+    INRYCKNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/ordertyper/inryckning", version: 1, namn: "Inryckning", kod: "inryckning")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/tjanstgoringitotalforsvaret/TjanstgoringITotalforsvaretPlikttyp.java
+enum TjanstgoringITotalforsvaretPlikttyp @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    MILITAR
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/plikttyper/militar", version: 1, namn: "Militär", kod: "militar")
+    CIVIL
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/plikttyper/civil", version: 1, namn: "Civil", kod: "civil")
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/tjanstgoringitotalforsvaret/TjanstgoringITotalforsvaretTjanstgoringstyp.java
+enum TjanstgoringITotalforsvaretTjanstgoringstyp @referenceData(fields: [{name: "id", type: "String"}, {name: "version", type: "Int"}, {name: "namn", type: "String"}, {name: "kod", type: "String"}]) {
+    GRUNDUTBILDNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/tjanstgoringstyper/grundutbildning", version: 1, namn: "Grundutbildning", kod: "grundutbildning")
+    REPETITIONSUTBILDNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/tjanstgoringstyper/repetitionsutbildning", version: 1, namn: "Repetitionsutbildning", kod: "repetitionsutbildning")
+    HEMVARNSTJANST
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/tjanstgoringstyper/hemvarnstjanst", version: 1, namn: "Hemvärnstjänst", kod: "hemvarnstjanst")
+    KRIGSTJANST
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/tjanstgoringstyper/krigstjanst", version: 1, namn: "Krigstjänst", kod: "krigstjanst")
+    TJANSTGORING_UTOVER_GRUNDUTBILDNING
+        @referenceValue(id: "https://data.sfa.se/fk/fk-arende/tjanstgoring-i-totalforsvaret/tjanstgoringstyper/tjanstgoring-utover-grundutbildning", version: 1, namn: "Tjänstgöring utöver grundutbildning", kod: "tjanstgoring-utover-grundutbildning")
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.yrkande
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/yrkande/Avsiktstyper.java
+enum Avsiktstyper @referenceData {
+    NY
+    ANDRING
+    BORTTAG
+    ATERTAG
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/yrkande/YrkandeStatus.java
+enum YrkandeStatus @referenceData {
+    PLANERAT
+    YRKAT
+    UNDER_UTREDNING
+    FASTSTALLT_UNDER_UTREDNING
+    FASTSTALLT
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/yrkande/YrkanderollTyper.java
+enum YrkanderollTyper @referenceData {
+    BAS_SOKANDE
+    BAS_DEN_SOM_INITIERAR_SAKFRAGAN
+    BAS_DEN_SOM_SAKFRAGAN_AVSER
+    BAS_DEN_SOM_VARDAS
+    BAS_OMBUD
+    BAS_STALLFORETRADARE
+    SJP_HANDLAGGARE
+    SJP_SPECIALIST
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.referensdata.yrkande.beslut
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/referensdata/yrkande/beslut/Avslutstyper.java
+enum Avslutstyper @referenceData {
+    AVVISNING
+    AVSKRIVNING
+    SAKFRAGA_PAPROVAD
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/yrkande/beslut/Beslutsutfall.java
+enum Beslutsutfall @referenceData {
+    BEVILJAT
+    AVSLAG
+    DELVIS_AVSLAG
+    OKNING
+    MINSKNING
+    INDRAG
+    ANDRING
+    DELVIS_ANDRING
+    INGEN_ANDRING
+}
+
+# Källa: se/fk/mimer/datamodel/referensdata/yrkande/beslut/Versionsbeslutstyper.java
+enum Versionsbeslutstyper @referenceData {
+    INTERMISTISKT_BESLUT
+    PROVISORISKT_BESLUT_ENLIGT_ARTIKEL_7_I_EU_FORORDNING_978_2009
+    SLUTGILTIGT
+    OMPROVNINGSBESLUT
+    ANDRINGSBESLUT
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.regel
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/regel/Lagrum.java
+interface Lagrum {
+    id: UUID!
+}
+
+# Källa: se/fk/mimer/datamodel/regel/ParagrafArtikel.java
+type ParagrafArtikel implements Lagrum {
+    id: UUID!
+    paragrafArtikelId: String! @constraint(nonBlank: true)
+    paragrafArtikelNamn: String! @constraint(nonBlank: true)
+    paragrafBeskrivning: String! @constraint(nonBlank: true)
+    avdelningNamn: String! @constraint(nonBlank: true)
+    underavdelningNamn: String
+    rubrik: String! @constraint(nonBlank: true)
+    underrubrik: String
+    referensTillAnnanForfattning: String
+    paragrafGiltigFrom: ZonedDateTime!
+    paragrafGiltigTom: ZonedDateTime
+}
+
+# Källa: se/fk/mimer/datamodel/regel/Punkt.java
+type Punkt implements Lagrum {
+    id: UUID!
+    punktSekvens: String! @constraint(nonBlank: true)
+    punktBeskrivning: String! @constraint(nonBlank: true)
+    referensTillAnnanForfattning: String
+}
+
+# Källa: se/fk/mimer/datamodel/regel/Regel.java
+type Regel {
+    id: UUID!
+    version: Int!
+    regelIdFKVERA: UUID!
+    beskrivning: String!
+    avslagstext: String!
+    referensTillFordjupadRegeltolkning: String!
+    lagrum: [Lagrum]! @constraint(minItems: 1)
+}
+
+# Källa: se/fk/mimer/datamodel/regel/Stycke.java
+type Stycke implements Lagrum {
+    id: UUID!
+    styckeBeskrivning: String! @constraint(nonBlank: true)
+    referensTillAnnanForfattning: String
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/SakfragaStallningstagande.java
+interface SakfragaStallningstagande {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande.sakfragaihandlaggningen
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/SakfragaIHandlaggningen.java
+interface SakfragaIHandlaggningen implements SakfragaStallningstagande {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    avserSakfragetyp: Sakfragetyper!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande.sakfragaihandlaggningen.medanknytningtillformaner
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/Betalningsbelopp.java
+type Betalningsbelopp implements SakfragaStallningstagande & SakfragaIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    avserSakfragetyp: Sakfragetyper!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/SFBInkomsttyp.java
+type SFBInkomsttyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    SFBInkomstTyp: SFBInkomsttyper!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/SjukpenninggrundandeInkomst.java
+type SjukpenninggrundandeInkomst implements SakfragaStallningstagande & SakfragaIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    avserSakfragetyp: Sakfragetyper!
+    sfbInkomsttyp: SFBInkomsttyp!
+    sfbInkomstBelopp: Float!
+    sfbInkomstDatum: ZonedDateTime!
+    sfbInkomstFrom: ZonedDateTime!
+    sfbInkomstTom: ZonedDateTime!
+    periodisering: Periodisering!
+    avserInkomst: [Inkomst]!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande.sakfragaihandlaggningen.medanknytningtillformaner.bidragssparr
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/bidragssparr/AnledningIngenBidragssparr.java
+type AnledningIngenBidragssparr {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    ingenSparrAnledning: IngenSparrAnledning!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/bidragssparr/Bidragssparr.java
+type Bidragssparr implements SakfragaStallningstagande & SakfragaIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    avserSakfragetyp: Sakfragetyper!
+    yrkandeVersion: Int! @constraint(min: 1)
+    utredningId: Long! @constraint(min: 1)
+    kundid: String!
+    bidragssparr: Boolean!
+    bidragssparrstyp: Bidragssparrstyper!
+    utredningstyp: String
+    forutsattningstyp: String
+    medvetenhetstyp: String
+    skalighetstyp: String
+    oskalighetsanledning: String
+    anledningstypForAndradBedomning: String
+    bidragssparrsstatus: String
+    bidragssparrAndringsinformationId: UUID
+    bidragssparrAndringsinformationVersion: Int!
+    avserBidragssparrAndringsinformation: BidragssparrAndringsinformation
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/bidragssparr/BidragssparrAndringsinformation.java
+type BidragssparrAndringsinformation {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserBidragssparr: UUID!
+    bidragssparrVersion: Int! @constraint(min: 1)
+    avserYrkande: UUID!
+    yrkandeVersion: Int! @constraint(min: 1)
+    andringstyp: String!
+    andringsutfall: String!
+    formansarendeId: String
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/medanknytningtillformaner/bidragssparr/GrundForBidragssparrutredning.java
+type GrundForBidragssparrutredning {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    bidragssparrgrund: Bidragssparrgrund!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande.sakfragaihandlaggningen.somgerrattentill
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/somgerrattentill/Beloppstyp.java
+type Beloppstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    beloppstyp: Beloppstyper!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/somgerrattentill/RattenTillPeriod.java
+type RattenTillPeriod implements SakfragaStallningstagande & SakfragaIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    avserSakfragetyp: Sakfragetyper!
+    omfattningIProcent: Float!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande.sakfragaihandlaggningen.somgerrattentill.ersattning
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/somgerrattentill/ersattning/Berakningsgrund.java
+type Berakningsgrund {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    berakningsgrunder: Berakningsgrunder!
+    varde: String
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/sakfragaihandlaggningen/somgerrattentill/ersattning/Ersattning.java
+type Ersattning implements SakfragaStallningstagande & SakfragaIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    avserSakfragetyp: Sakfragetyper!
+    ersattningsBelopp: Float!
+    beloppsTyp: Beloppstyper!
+    periodisering: Periodisering!
+    omfattningProcent: Int!
+    samordnasMedErsattningar: [Ersattning]!
+    berakningsgrund: [Berakningsgrunder]
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.sakfragastallningstagande.stallningstaganden
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/Stallningstagande.java
+type Stallningstagande {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    beskrivning: String! @constraint(nonBlank: true)
+    stallningstagandetyp: Stallningstagandetyper!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/StallningstagandeIHandlaggningen.java
+interface StallningstagandeIHandlaggningen implements SakfragaStallningstagande {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    stallningstagande: Stallningstagande!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/StallningstagandeSynnerligaSkalForVissaBosattningsbaseradeFormaner.java
+type StallningstagandeSynnerligaSkalForVissaBosattningsbaseradeFormaner implements SakfragaStallningstagande & StallningstagandeIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    stallningstagande: Stallningstagande!
+    synnerligaSkalFinns: Boolean!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/StallningstagenBosattningOchEllerArbeteISverige.java
+type StallningstagenBosattningOchEllerArbeteISverige implements SakfragaStallningstagande & StallningstagandeIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    stallningstagande: Stallningstagande!
+    bosatt: Boolean!
+    arbetar: Boolean!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/StallningstagenInkomst.java
+type StallningstagenInkomst implements SakfragaStallningstagande & StallningstagandeIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    stallningstagande: Stallningstagande!
+    bedomdInkomstTyp: StallningstagnaInkomsttyper!
+    bedomdInkomstBelopp: Float!
+    bedomdInkomstDatum: ZonedDateTime!
+    bedomdInkomstFrom: ZonedDateTime!
+    bedomdInkomstTom: ZonedDateTime!
+    periodisering: Periodisering!
+    avserInkomst: [Inkomst]!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/StallningstagenKostnad.java
+type StallningstagenKostnad implements SakfragaStallningstagande & StallningstagandeIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    stallningstagande: Stallningstagande!
+    bedomdIKostnadTyp: StallningstagnaKostnadstyper!
+    bedomdKonstnadBelopp: Float!
+    bedomdKostnadDatum: ZonedDateTime!
+    bedomdKostnadFrom: ZonedDateTime!
+    bedomdKostnadTom: ZonedDateTime!
+    periodisering: Periodisering!
+}
+
+# Källa: se/fk/mimer/datamodel/sakfragastallningstagande/stallningstaganden/StallningstagenKvalificeringForVissaBosattningsbaseradeFormaner.java
+type StallningstagenKvalificeringForVissaBosattningsbaseradeFormaner implements SakfragaStallningstagande & StallningstagandeIHandlaggningen {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    from: ZonedDateTime!
+    tom: ZonedDateTime!
+    yrkandestatus: Yrkandestatus!
+    avserPersontyper: [Persontyp]!
+    faststallsForYrkande: UUID!
+    godkandRegler: [Regel]!
+    avslagPaGrundAvRegler: [Regel]!
+    stallningstagande: Stallningstagande!
+    kvalificerad: Boolean!
+    overgangsbestammelsenGaller: Boolean!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.tjanstgoringitotalforsvaret
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/tjanstgoringitotalforsvaret/TjanstgoringITotalforsvaret.java
+type TjanstgoringITotalforsvaret {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserPerson: Persontyp!
+    ersatterTjanstgoringITotalforsvaret: TjanstgoringITotalforsvaret
+    tjanstgoringstyp: TjanstgoringITotalforsvaretTjanstgoringstyp!
+    plikttyp: TjanstgoringITotalforsvaretPlikttyp!
+    ordertyp: TjanstgoringITotalforsvaretOrdertyp!
+    livscykelstatus: TjanstgoringITotalforsvaretLivscykelstatus!
+    tjanstgoringFrom: ZonedDateTime!
+    tjanstgoringTom: ZonedDateTime!
+    avserOrganisationsenhet: Organisationsenhet!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.yrkande
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/yrkande/Avsiktstyp.java
+type Avsiktstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avsiktstyp: Avsiktstyper!
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/Yrkande.java
+type Yrkande @handle {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserBeslut: [Beslut]! @owns
+    avserSakfragaStallningstagande: [SakfragaStallningstagande]! @owns
+    rollerIYrkandet: [RollIYrkande]!
+    avserBesvarAvBeslut: Beslut
+    yrkandeStatus: Yrkandestatus!
+    avsikt: Avsiktstyp!
+    yrkandeDatum: ZonedDateTime!
+    avserIngang: Ingangstyper!
+    from: ZonedDateTime!
+    tom: ZonedDateTime
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/Yrkandestatus.java
+type Yrkandestatus {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    status: YrkandeStatus!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.yrkande.beslut
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/yrkande/beslut/Avslutstyp.java
+type Avslutstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avslutstyp: Avslutstyper!
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/beslut/Beslut.java
+type Beslut {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    beslutsDatum: ZonedDateTime
+    beslutsfattare: IDTyp
+    beslutsrader: [Beslutsrad]!
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/beslut/Beslutsrad.java
+type Beslutsrad {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    avserSakfragaStallningstaganden: [UUID]!
+    beslutstyp: Beslutstyp!
+    beslutsutfallstyp: Beslutsutfallstyp
+    avslutstyp: Avslutstyp
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/beslut/Beslutstyp.java
+type Beslutstyp {
+    id: UUID!
+    versionsbesluttyp: Versionsbeslutstyper!
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/beslut/Beslutsutfallstyp.java
+type Beslutsutfallstyp {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    beslutsutfall: Beslutsutfall!
+}
+
+# -----------------------------------------------------------------------------
+# se.fk.mimer.datamodel.yrkande.roller
+# -----------------------------------------------------------------------------
+
+# Källa: se/fk/mimer/datamodel/yrkande/roller/RollIResultatet.java
+type RollIResultatet {
+    id: UUID!
+    individ: IDTyp!
+    yrkanderoll: Yrkanderoll!
+    avserSakfragaStallningstagande: SakfragaStallningstagande!
+    avserPersontyp: Persontyp!
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/roller/RollIYrkande.java
+type RollIYrkande {
+    id: UUID!
+    individ: IDTyp!
+    yrkanderoll: Yrkanderoll!
+    avserYrkande: UUID!
+    avserPersontyp: Persontyp!
+}
+
+# Källa: se/fk/mimer/datamodel/yrkande/roller/Yrkanderoll.java
+type Yrkanderoll {
+    id: UUID!
+    version: Int! @constraint(min: 1)
+    yrkanderollTyp: YrkanderollTyper!
+}
