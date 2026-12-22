@@ -8,6 +8,7 @@
     <name>FFA – förvaltad informationsmodell</name>
 
     <modules>
+        <module>ffa-modelgen</module>
         <module>ffa-core</module>
         <module>ffa-persistence</module>
         <module>hundbidrag</module>

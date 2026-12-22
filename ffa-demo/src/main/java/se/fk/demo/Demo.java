@@ -9,7 +9,10 @@ import se.fk.mimer.persistence.Leveranslage;
 import se.fk.mimer.persistence.PostgresKafkaLager;
 import se.fk.mimer.runtime.Dataleverans;
 import se.fk.mimer.runtime.Dokumentlager;
-import se.fk.mimer.runtime.ForvaltadeYrkanden;
+import se.fk.mimer.runtime.ForvaltadeObjekt;
+import se.fk.mimer.handles.Yrkanden;
+import se.fk.mimer.handles.Handlaggningar;
+import se.fk.data.modell.v2.Handlaggning;
 import se.fk.mimer.runtime.LagratDokument;
 
 import java.nio.file.Files;
@@ -51,14 +54,11 @@ public final class Demo {
     }
 
     static void kor(Path output, Dokumentlager lager, KeyPair keys) throws Exception {
-        // YrkandeOmHundbidrag anges uttryckligen som måltyp, så demots utvidgning
-        // behöver ingen registerSubtypes. För lokala undertyper av Person eller
-        // ProduceratResultat ska infrastrukturen före build() anropa exempelvis:
-        // builder.registerSubtypes(new NamedType(LokalPerson.class, LokalPerson.class.getName()));
-        // NamedType finns i tools.jackson.databind.jsontype. Samma registrering
-        // behövs i ModellCodec och kopieringsmappern i ForvaltadeYrkanden; deras
-        // fasta mapperkonfiguration måste då utökas för att ta emot registreringarna.
-        var yrkanden = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, lager, keys.getPrivate(), keys.getPublic());
+        // Den genererade fasaden behåller förmånens måltyp. Runtimen registrerar
+        // den i alla mappers. Ytterligare lokala undertyper anges som extra Class-argument
+        // till ForvaltadeObjekt; internt används builder.registerSubtypes(new NamedType(...)).
+        var yrkanden = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class,
+                lager, keys.getPrivate(), keys.getPublic()));
 
         // Ett signerat historiskt dokument går genom exakt samma leverans- och läsgräns som andra dokument.
         boolean nyttHistoriskt = lager.lasProcess("demo-historiskt") == null;
@@ -72,7 +72,7 @@ public final class Demo {
         }
         var migrated = yrkanden.lasProcess("demo-historiskt");
         System.out.printf(nyttHistoriskt
-                ? "Historiskt yrkande läst genom format 0 → 1 → 2 före Java-bindning. Objektversion: %d.%n"
+                ? "Historiskt yrkande läst genom format 0 → 1 → 2 → 3 före Java-bindning. Objektversion: %d.%n"
                 : "Historiskt yrkande återläst i aktuell modell. Objektversion: %d.%n", migrated.getVersion());
         yrkanden.lagra("demo-historiskt", migrated);
 
@@ -81,11 +81,27 @@ public final class Demo {
         var claim = lager.lasProcess(processId) == null ? application.handlagg(processId) : application.fortsattHandlaggning(processId);
         var delivery = lager.lasProcess(processId);
         // En ny gränsinstans simulerar en framtida aktivitet i processmotorn.
-        var reloaded = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, lager, keys.getPrivate(), keys.getPublic()).lasProcess(processId);
+        var reloaded = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class,
+                lager, keys.getPrivate(), keys.getPublic())).lasProcess(processId);
         System.out.printf("Process %s återläst. Dataleverans: %s. Yrkandeversion: %d.%n", processId, delivery.id(), reloaded.getVersion());
         if (lager instanceof PostgresKafkaLager cache)
             System.out.printf("Bekräftat leveranssteg: %s.%n", cache.lasStatus(delivery.id()).steg());
         yrkanden.lasLeverans(delivery.id().toString());
+
+        // Ett eget handle-dokument med ett ägt yrkandesnapshot. Den lokala yrkandetypen
+        // registreras även när den förekommer bakom det deklarerade Yrkande-fältet.
+        var handlaggningar = new Handlaggningar<>(new ForvaltadeObjekt<>(Handlaggning.class,
+                lager, keys.getPrivate(), keys.getPublic(), YrkandeOmHundbidrag.class));
+        String handlaggningsprocess = processId + "/handlaggning";
+        var handlaggning = lager.lasProcess(handlaggningsprocess) == null
+                ? new Handlaggning() : handlaggningar.lasProcess(handlaggningsprocess);
+        handlaggning.setHandlaggningsIdVarde(processId);
+        if (handlaggning.getSkapadTS() == null)
+            handlaggning.setSkapadTS(java.time.ZonedDateTime.now(java.time.ZoneOffset.UTC));
+        handlaggning.setYrkande(claim);
+        handlaggning = handlaggningar.lagra(handlaggningsprocess, handlaggning);
+        System.out.printf("Handläggning %s återläst med lokalt yrkande. Version: %d.%n",
+                handlaggningar.las(handlaggning.getId()).getId(), handlaggning.getVersion());
 
         Files.createDirectories(output.toAbsolutePath().getParent());
         Files.write(output, lager.las(claim.getId()).json());

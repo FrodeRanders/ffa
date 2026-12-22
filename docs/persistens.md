@@ -145,8 +145,8 @@ JSON och metadata, eller `null` när tillståndet saknas. Transportfel ska rappo
 som fel, inte som att data saknas. Anslut den i infrastruktursammansättningen:
 
 ```java
-var yrkanden = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, cache,
-        backend, signeringsnyckel, verifieringsnyckel);
+var yrkanden = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class, cache,
+        backend, signeringsnyckel, verifieringsnyckel));
 ```
 
 Kärnan läser backend endast när den lokala cachen saknar den begärda identiteten.

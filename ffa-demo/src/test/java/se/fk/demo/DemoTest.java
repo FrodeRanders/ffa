@@ -3,10 +3,11 @@ package se.fk.demo;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 import se.fk.data.modell.utils.SignatureUtils;
-import se.fk.data.modell.v1.Ersattning;
+import se.fk.data.modell.v2.Ersattning;
 import se.fk.hundbidrag.Applikation;
 import se.fk.hundbidrag.modell.YrkandeOmHundbidrag;
-import se.fk.mimer.runtime.ForvaltadeYrkanden;
+import se.fk.mimer.runtime.ForvaltadeObjekt;
+import se.fk.mimer.handles.Yrkanden;
 import se.fk.mimer.runtime.LagratDokument;
 import se.fk.teststod.Minneslager;
 
@@ -29,16 +30,16 @@ class DemoTest {
         var generator = KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         var keys = generator.generateKeyPair();
-        var repository = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, new Minneslager(), keys.getPrivate(), keys.getPublic());
+        var repository = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class, new Minneslager(), keys.getPrivate(), keys.getPublic()));
 
         var result = new Applikation(repository).handlagg();
         var loaded = repository.las(result.getId());
 
         assertEquals("Collie", loaded.ras);
         assertEquals(2, loaded.getVersion());
-        assertEquals(2, loaded.produceratResultat.iterator().next().getVersion());
-        assertEquals(1, loaded.beslut.getVersion());
-        assertEquals(1200, ((Ersattning) loaded.produceratResultat.iterator().next()).belopp);
+        assertEquals(2, loaded.getAvserSakfragaStallningstagande().getFirst().getVersion());
+        assertEquals(1, loaded.getAvserBeslut().getFirst().getVersion());
+        assertEquals(1200, ((Ersattning) loaded.getAvserSakfragaStallningstagande().getFirst()).getErsattningsBelopp());
     }
 
     @Test
@@ -49,7 +50,34 @@ class DemoTest {
         generator.initialize(2048);
         Demo.kor(output, new Minneslager(), generator.generateKeyPair());
 
-        assertTrue(Files.readString(output).contains("producerat_resultat"));
+        assertTrue(Files.readString(output).contains("avserSakfragaStallningstagande"));
+    }
+
+    @Test
+    void oforandradGenereradGrafBehallerVersionerOchPersonandringUpptacks() throws Exception {
+        var generator = KeyPairGenerator.getInstance("RSA");
+        generator.initialize(2048);
+        var keys = generator.generateKeyPair();
+        var repository = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class, new Minneslager(), keys.getPrivate(), keys.getPublic()));
+        var source = new Applikation(repository).handlagg();
+        var saved = repository.lagra(source);
+        var person = saved.getRollerIYrkandet().getFirst().getAvserPersontyp();
+
+        assertEquals(2, saved.getVersion());
+        assertEquals(2, saved.getAvserSakfragaStallningstagande().getFirst().getVersion());
+        assertEquals(1, saved.getAvserBeslut().getFirst().getVersion());
+        assertEquals(1, saved.getAvserBeslut().getFirst().getBeslutsrader().getFirst().getVersion());
+        assertEquals(1, saved.getAvserBeslut().getFirst().getBeslutsrader().getFirst().getBeslutsutfallstyp().getVersion());
+        assertEquals(1, person.getVersion());
+        person.getFysiskPerson().setFornamn("Ändrat namn");
+        var updated = repository.lagra(saved);
+
+        assertEquals(3, updated.getVersion());
+        assertEquals(2, updated.getRollerIYrkandet().getFirst().getAvserPersontyp().getVersion());
+        assertEquals(2, updated.getAvserSakfragaStallningstagande().getFirst().getVersion());
+        assertEquals(1, updated.getAvserBeslut().getFirst().getVersion());
+        assertEquals(2, saved.getVersion());
+        assertEquals(1, person.getVersion());
     }
 
     @Test
@@ -64,21 +92,21 @@ class DemoTest {
         var store = new Minneslager();
         var original = new LagratDokument(historic, SignatureUtils.sign(historic, keys.getPrivate()));
         store.lagra("yrkande-historiskt", original);
-        var repository = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, store, keys.getPrivate(), keys.getPublic());
+        var repository = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class, store, keys.getPrivate(), keys.getPublic()));
 
         var loaded = repository.las("yrkande-historiskt");
 
         assertEquals("Collie", loaded.ras);
         assertEquals(3, loaded.getVersion());
-        assertEquals(1000, ((Ersattning) loaded.produceratResultat.iterator().next()).belopp);
+        assertEquals(1000, ((Ersattning) loaded.getAvserSakfragaStallningstagande().getFirst()).getErsattningsBelopp());
         assertArrayEquals(historic, store.las(loaded.getId()).json());
 
         var saved = repository.lagra(loaded);
         var current = store.las(saved.getId());
         assertEquals(3, saved.getVersion());
-        assertEquals(2, saved.produceratResultat.iterator().next().getVersion());
+        assertEquals(2, saved.getAvserSakfragaStallningstagande().getFirst().getVersion());
         assertFalse(Arrays.equals(historic, current.json()));
         assertTrue(SignatureUtils.verify(current.json(), current.signatur(), keys.getPublic()));
-        assertEquals(1000, ((Ersattning) repository.las(saved.getId()).produceratResultat.iterator().next()).belopp);
+        assertEquals(1000, ((Ersattning) repository.las(saved.getId()).getAvserSakfragaStallningstagande().getFirst()).getErsattningsBelopp());
     }
 }

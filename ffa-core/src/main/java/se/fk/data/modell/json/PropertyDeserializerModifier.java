@@ -38,7 +38,7 @@ public class PropertyDeserializerModifier extends ValueDeserializerModifier {
                     PIIPropertyDeserializer des = new PIIPropertyDeserializer();
                     prop = prop.withValueDeserializer(des);
                     builder.addOrReplaceProperty(prop, true);
-                    return builder;
+                    continue;
                 }
 
                 Som som = member.getAnnotation(Som.class);
@@ -47,7 +47,7 @@ public class PropertyDeserializerModifier extends ValueDeserializerModifier {
                     SomPropertyDeserializer des = new SomPropertyDeserializer();
                     prop = prop.withValueDeserializer(des);
                     builder.addOrReplaceProperty(prop, true);
-                    return builder;
+                    continue;
                 }
 
                 Belopp belopp = member.getAnnotation(Belopp.class);
@@ -56,7 +56,7 @@ public class PropertyDeserializerModifier extends ValueDeserializerModifier {
                     BeloppPropertyDeserializer des = new BeloppPropertyDeserializer();
                     prop = prop.withValueDeserializer(des);
                     builder.addOrReplaceProperty(prop, true);
-                    return builder;
+                    continue;
                 }
             }
         }

@@ -1,0 +1,863 @@
+{
+  "defaultPackage": "se.fk.data.modell.v2",
+  "lifecycleBase": "se.fk.data.modell.base.Livscykelhanterad",
+  "contextBase": "https://data.fk.se/kontext/poc/rimfrost/",
+  "scalarMappings": {
+    "UUID": "java.lang.String",
+    "ZonedDateTime": "java.time.ZonedDateTime",
+    "Instant": "java.time.Instant",
+    "Long": "java.lang.Long"
+  },
+  "types": {
+    "IDTyp": {
+      "javaType": "se.fk.data.modell.v2.IDTyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Periodisering": {
+      "javaType": "se.fk.data.modell.v2.Periodisering",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Verksamhetslogiktyper": {
+      "javaType": "se.fk.data.modell.v2.Verksamhetslogiktyper",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Anvandare": {
+      "javaType": "se.fk.data.modell.v2.Anvandare",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "ErbjudnaDatamangderClass": {
+      "javaType": "se.fk.data.modell.v2.ErbjudnaDatamangderClass",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "ErbjudnaDatamangdsgrupperClass": {
+      "javaType": "se.fk.data.modell.v2.ErbjudnaDatamangdsgrupperClass",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Team": {
+      "javaType": "se.fk.data.modell.v2.Team",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Teamtyp": {
+      "javaType": "se.fk.data.modell.v2.Teamtyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Behorighetsgrupper": {
+      "javaType": "se.fk.data.modell.v2.Behorighetsgrupper",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Behorighetsroll": {
+      "javaType": "se.fk.data.modell.v2.Behorighetsroll",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Behorighetsroller": {
+      "javaType": "se.fk.data.modell.v2.Behorighetsroller",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Yrkesroll": {
+      "javaType": "se.fk.data.modell.v2.Yrkesroll",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Handlaggning": {
+      "javaType": "se.fk.data.modell.v2.Handlaggning",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "HandlaggningsIDTyp": {
+      "javaType": "se.fk.data.modell.v2.HandlaggningsIDTyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Handlaggningsspecifikation": {
+      "javaType": "se.fk.data.modell.v2.Handlaggningsspecifikation",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Basuppgift": {
+      "javaType": "se.fk.data.modell.v2.Basuppgift",
+      "kind": "abstractClass",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "FSSAInformationstyp": {
+      "javaType": "se.fk.data.modell.v2.FSSAInformationstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Informationsobjekt": {
+      "javaType": "se.fk.data.modell.v2.Informationsobjekt",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Regelutfall": {
+      "javaType": "se.fk.data.modell.v2.Regelutfall",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Tjansteanteckning": {
+      "javaType": "se.fk.data.modell.v2.Tjansteanteckning",
+      "kind": "class",
+      "superclass": "Basuppgift",
+      "lifecycle": true
+    },
+    "Uppgift": {
+      "javaType": "se.fk.data.modell.v2.Uppgift",
+      "kind": "class",
+      "superclass": "Basuppgift",
+      "lifecycle": true
+    },
+    "Uppgiftsdata": {
+      "javaType": "se.fk.data.modell.v2.Uppgiftsdata",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Uppgiftsspecifikation": {
+      "javaType": "se.fk.data.modell.v2.Uppgiftsspecifikation",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Uppgiftsstatustyp": {
+      "javaType": "se.fk.data.modell.v2.Uppgiftsstatustyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "AbstraktProcessbeskrivning": {
+      "javaType": "se.fk.data.modell.v2.AbstraktProcessbeskrivning",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Aktivitet": {
+      "javaType": "se.fk.data.modell.v2.Aktivitet",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Regelutfallstyp": {
+      "javaType": "se.fk.data.modell.v2.Regelutfallstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Inkomst": {
+      "javaType": "se.fk.data.modell.v2.Inkomst",
+      "kind": "abstractClass",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "InkomstAvKapital": {
+      "javaType": "se.fk.data.modell.v2.InkomstAvKapital",
+      "kind": "class",
+      "superclass": "Inkomst",
+      "lifecycle": true
+    },
+    "InkomstAvNaringsverksamhet": {
+      "javaType": "se.fk.data.modell.v2.InkomstAvNaringsverksamhet",
+      "kind": "class",
+      "superclass": "Inkomst",
+      "lifecycle": true
+    },
+    "InkomstAvTjanst": {
+      "javaType": "se.fk.data.modell.v2.InkomstAvTjanst",
+      "kind": "class",
+      "superclass": "Inkomst",
+      "lifecycle": true
+    },
+    "Anstallning": {
+      "javaType": "se.fk.data.modell.v2.Anstallning",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "AvtaladLon": {
+      "javaType": "se.fk.data.modell.v2.AvtaladLon",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "AvtaladLoneforman": {
+      "javaType": "se.fk.data.modell.v2.AvtaladLoneforman",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "AvtaladLoneformanstyp": {
+      "javaType": "se.fk.data.modell.v2.AvtaladLoneformanstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Bisyssla": {
+      "javaType": "se.fk.data.modell.v2.Bisyssla",
+      "kind": "class",
+      "superclass": "Anstallning",
+      "lifecycle": true
+    },
+    "Ersattningsrad": {
+      "javaType": "se.fk.data.modell.v2.Ersattningsrad",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "ErsattningsradTyp": {
+      "javaType": "se.fk.data.modell.v2.ErsattningsradTyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Ersattningstyp": {
+      "javaType": "se.fk.data.modell.v2.Ersattningstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "SpecificeradErsattningsperiod": {
+      "javaType": "se.fk.data.modell.v2.SpecificeradErsattningsperiod",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "UtbetaldAllmanErsattning": {
+      "javaType": "se.fk.data.modell.v2.UtbetaldAllmanErsattning",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "UtbetaldAllmanErsattningsrad": {
+      "javaType": "se.fk.data.modell.v2.UtbetaldAllmanErsattningsrad",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "JuridiskFormkod": {
+      "javaType": "se.fk.data.modell.v2.JuridiskFormkod",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Organisation": {
+      "javaType": "se.fk.data.modell.v2.Organisation",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "OrganisationsForm": {
+      "javaType": "se.fk.data.modell.v2.OrganisationsForm",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "OrganisationsIdentitet": {
+      "javaType": "se.fk.data.modell.v2.OrganisationsIdentitet",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Organisationsenhet": {
+      "javaType": "se.fk.data.modell.v2.Organisationsenhet",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "EnskildNaringsidkare": {
+      "javaType": "se.fk.data.modell.v2.EnskildNaringsidkare",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Funktionar": {
+      "javaType": "se.fk.data.modell.v2.Funktionar",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "FysiskPerson": {
+      "javaType": "se.fk.data.modell.v2.FysiskPerson",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Individ": {
+      "javaType": "se.fk.data.modell.v2.Individ",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Persontyp": {
+      "javaType": "se.fk.data.modell.v2.Persontyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Adress": {
+      "javaType": "se.fk.data.modell.v2.Adress",
+      "kind": "abstractClass",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Folkbokforingsadress": {
+      "javaType": "se.fk.data.modell.v2.Folkbokforingsadress",
+      "kind": "class",
+      "superclass": "Adress",
+      "lifecycle": true
+    },
+    "IDTyper": {
+      "javaType": "se.fk.data.modell.v2.IDTyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Land": {
+      "javaType": "se.fk.data.modell.v2.Land",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "PeriodiseringReferensdata": {
+      "javaType": "se.fk.data.modell.v2.PeriodiseringReferensdata",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Uppgiftsstatus": {
+      "javaType": "se.fk.data.modell.v2.Uppgiftsstatus",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "VerksamhetslogikBenamningar": {
+      "javaType": "se.fk.data.modell.v2.VerksamhetslogikBenamningar",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "ErbjudnaDatamangderEnum": {
+      "javaType": "se.fk.data.modell.v2.ErbjudnaDatamangderEnum",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "ErbjudnaDatamangdsgrupperEnum": {
+      "javaType": "se.fk.data.modell.v2.ErbjudnaDatamangdsgrupperEnum",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Teamtyper": {
+      "javaType": "se.fk.data.modell.v2.Teamtyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Yrkesroller": {
+      "javaType": "se.fk.data.modell.v2.Yrkesroller",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Behorighetsrolltyper": {
+      "javaType": "se.fk.data.modell.v2.Behorighetsrolltyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Ingangstyper": {
+      "javaType": "se.fk.data.modell.v2.Ingangstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Produkttyper": {
+      "javaType": "se.fk.data.modell.v2.Produkttyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Sakfragetyper": {
+      "javaType": "se.fk.data.modell.v2.Sakfragetyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Sakfragetypkategorier": {
+      "javaType": "se.fk.data.modell.v2.Sakfragetypkategorier",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Bidragssparrstyper": {
+      "javaType": "se.fk.data.modell.v2.Bidragssparrstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Beloppstyper": {
+      "javaType": "se.fk.data.modell.v2.Beloppstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Berakningsgrunder": {
+      "javaType": "se.fk.data.modell.v2.Berakningsgrunder",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "FSSAInformationstyper": {
+      "javaType": "se.fk.data.modell.v2.FSSAInformationstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "HandlaggningsIDTyper": {
+      "javaType": "se.fk.data.modell.v2.HandlaggningsIDTyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Regelutfallstyper": {
+      "javaType": "se.fk.data.modell.v2.Regelutfallstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Ersattningsradtyper": {
+      "javaType": "se.fk.data.modell.v2.Ersattningsradtyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Ersattningstyper": {
+      "javaType": "se.fk.data.modell.v2.Ersattningstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Loneformaner": {
+      "javaType": "se.fk.data.modell.v2.Loneformaner",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "JuridiskFormkodKoder": {
+      "javaType": "se.fk.data.modell.v2.JuridiskFormkodKoder",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Organisationer": {
+      "javaType": "se.fk.data.modell.v2.Organisationer",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "OrganisationsFormkoder": {
+      "javaType": "se.fk.data.modell.v2.OrganisationsFormkoder",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "OrganisationsIdentitetsKoder": {
+      "javaType": "se.fk.data.modell.v2.OrganisationsIdentitetsKoder",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Organisationsenheter": {
+      "javaType": "se.fk.data.modell.v2.Organisationsenheter",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Foretradartyp": {
+      "javaType": "se.fk.data.modell.v2.Foretradartyp",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Funktionarstyp": {
+      "javaType": "se.fk.data.modell.v2.Funktionarstyp",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Bidragssparrgrund": {
+      "javaType": "se.fk.data.modell.v2.Bidragssparrgrund",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "IngenSparrAnledning": {
+      "javaType": "se.fk.data.modell.v2.IngenSparrAnledning",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "SFBInkomsttyper": {
+      "javaType": "se.fk.data.modell.v2.SFBInkomsttyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Stallningstagandetyper": {
+      "javaType": "se.fk.data.modell.v2.Stallningstagandetyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "StallningstagnaInkomsttyper": {
+      "javaType": "se.fk.data.modell.v2.StallningstagnaInkomsttyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "StallningstagnaKostnadstyper": {
+      "javaType": "se.fk.data.modell.v2.StallningstagnaKostnadstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "TjanstgoringITotalforsvaretLivscykelstatus": {
+      "javaType": "se.fk.data.modell.v2.TjanstgoringITotalforsvaretLivscykelstatus",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "TjanstgoringITotalforsvaretOrdertyp": {
+      "javaType": "se.fk.data.modell.v2.TjanstgoringITotalforsvaretOrdertyp",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "TjanstgoringITotalforsvaretPlikttyp": {
+      "javaType": "se.fk.data.modell.v2.TjanstgoringITotalforsvaretPlikttyp",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "TjanstgoringITotalforsvaretTjanstgoringstyp": {
+      "javaType": "se.fk.data.modell.v2.TjanstgoringITotalforsvaretTjanstgoringstyp",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Avsiktstyper": {
+      "javaType": "se.fk.data.modell.v2.Avsiktstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "YrkandeStatus": {
+      "javaType": "se.fk.data.modell.v2.YrkandeStatusEnum",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "YrkanderollTyper": {
+      "javaType": "se.fk.data.modell.v2.YrkanderollTyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Avslutstyper": {
+      "javaType": "se.fk.data.modell.v2.Avslutstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Beslutsutfall": {
+      "javaType": "se.fk.data.modell.v2.Beslutsutfall",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Versionsbeslutstyper": {
+      "javaType": "se.fk.data.modell.v2.Versionsbeslutstyper",
+      "kind": "enum",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Lagrum": {
+      "javaType": "se.fk.data.modell.v2.Lagrum",
+      "kind": "abstractClass",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "ParagrafArtikel": {
+      "javaType": "se.fk.data.modell.v2.ParagrafArtikel",
+      "kind": "class",
+      "superclass": "Lagrum",
+      "lifecycle": false
+    },
+    "Punkt": {
+      "javaType": "se.fk.data.modell.v2.Punkt",
+      "kind": "class",
+      "superclass": "Lagrum",
+      "lifecycle": false
+    },
+    "Regel": {
+      "javaType": "se.fk.data.modell.v2.Regel",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Stycke": {
+      "javaType": "se.fk.data.modell.v2.Stycke",
+      "kind": "class",
+      "superclass": "Lagrum",
+      "lifecycle": false
+    },
+    "SakfragaStallningstagande": {
+      "javaType": "se.fk.data.modell.v2.SakfragaStallningstagande",
+      "kind": "abstractClass",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "SakfragaIHandlaggningen": {
+      "javaType": "se.fk.data.modell.v2.SakfragaIHandlaggningen",
+      "kind": "abstractClass",
+      "superclass": "SakfragaStallningstagande",
+      "lifecycle": true
+    },
+    "Betalningsbelopp": {
+      "javaType": "se.fk.data.modell.v2.Betalningsbelopp",
+      "kind": "class",
+      "superclass": "SakfragaIHandlaggningen",
+      "lifecycle": true
+    },
+    "SFBInkomsttyp": {
+      "javaType": "se.fk.data.modell.v2.SFBInkomsttyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "SjukpenninggrundandeInkomst": {
+      "javaType": "se.fk.data.modell.v2.SjukpenninggrundandeInkomst",
+      "kind": "class",
+      "superclass": "SakfragaIHandlaggningen",
+      "lifecycle": true
+    },
+    "AnledningIngenBidragssparr": {
+      "javaType": "se.fk.data.modell.v2.AnledningIngenBidragssparr",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Bidragssparr": {
+      "javaType": "se.fk.data.modell.v2.Bidragssparr",
+      "kind": "class",
+      "superclass": "SakfragaIHandlaggningen",
+      "lifecycle": true
+    },
+    "BidragssparrAndringsinformation": {
+      "javaType": "se.fk.data.modell.v2.BidragssparrAndringsinformation",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "GrundForBidragssparrutredning": {
+      "javaType": "se.fk.data.modell.v2.GrundForBidragssparrutredning",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Beloppstyp": {
+      "javaType": "se.fk.data.modell.v2.Beloppstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "RattenTillPeriod": {
+      "javaType": "se.fk.data.modell.v2.RattenTillPeriod",
+      "kind": "class",
+      "superclass": "SakfragaIHandlaggningen",
+      "lifecycle": true
+    },
+    "Berakningsgrund": {
+      "javaType": "se.fk.data.modell.v2.Berakningsgrund",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Ersattning": {
+      "javaType": "se.fk.data.modell.v2.Ersattning",
+      "kind": "class",
+      "superclass": "SakfragaIHandlaggningen",
+      "lifecycle": true
+    },
+    "Stallningstagande": {
+      "javaType": "se.fk.data.modell.v2.Stallningstagande",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "StallningstagandeIHandlaggningen": {
+      "javaType": "se.fk.data.modell.v2.StallningstagandeIHandlaggningen",
+      "kind": "abstractClass",
+      "superclass": "SakfragaStallningstagande",
+      "lifecycle": true
+    },
+    "StallningstagandeSynnerligaSkalForVissaBosattningsbaseradeFormaner": {
+      "javaType": "se.fk.data.modell.v2.StallningstagandeSynnerligaSkalForVissaBosattningsbaseradeFormaner",
+      "kind": "class",
+      "superclass": "StallningstagandeIHandlaggningen",
+      "lifecycle": true
+    },
+    "StallningstagenBosattningOchEllerArbeteISverige": {
+      "javaType": "se.fk.data.modell.v2.StallningstagenBosattningOchEllerArbeteISverige",
+      "kind": "class",
+      "superclass": "StallningstagandeIHandlaggningen",
+      "lifecycle": true
+    },
+    "StallningstagenInkomst": {
+      "javaType": "se.fk.data.modell.v2.StallningstagenInkomst",
+      "kind": "class",
+      "superclass": "StallningstagandeIHandlaggningen",
+      "lifecycle": true
+    },
+    "StallningstagenKostnad": {
+      "javaType": "se.fk.data.modell.v2.StallningstagenKostnad",
+      "kind": "class",
+      "superclass": "StallningstagandeIHandlaggningen",
+      "lifecycle": true
+    },
+    "StallningstagenKvalificeringForVissaBosattningsbaseradeFormaner": {
+      "javaType": "se.fk.data.modell.v2.StallningstagenKvalificeringForVissaBosattningsbaseradeFormaner",
+      "kind": "class",
+      "superclass": "StallningstagandeIHandlaggningen",
+      "lifecycle": true
+    },
+    "TjanstgoringITotalforsvaret": {
+      "javaType": "se.fk.data.modell.v2.TjanstgoringITotalforsvaret",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Avsiktstyp": {
+      "javaType": "se.fk.data.modell.v2.Avsiktstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Yrkande": {
+      "javaType": "se.fk.data.modell.v2.Yrkande",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Yrkandestatus": {
+      "javaType": "se.fk.data.modell.v2.Yrkandestatus",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Avslutstyp": {
+      "javaType": "se.fk.data.modell.v2.Avslutstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Beslut": {
+      "javaType": "se.fk.data.modell.v2.Beslut",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Beslutsrad": {
+      "javaType": "se.fk.data.modell.v2.Beslutsrad",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "Beslutstyp": {
+      "javaType": "se.fk.data.modell.v2.Beslutstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Beslutsutfallstyp": {
+      "javaType": "se.fk.data.modell.v2.Beslutsutfallstyp",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "RollIResultatet": {
+      "javaType": "se.fk.data.modell.v2.RollIResultatet",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "RollIYrkande": {
+      "javaType": "se.fk.data.modell.v2.RollIYrkande",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": false
+    },
+    "Yrkanderoll": {
+      "javaType": "se.fk.data.modell.v2.Yrkanderoll",
+      "kind": "class",
+      "superclass": null,
+      "lifecycle": true
+    },
+    "AnstallningKontrakt": {
+      "javaType": "se.fk.data.modell.v2.Anstallning",
+      "kind": "alias",
+      "superclass": null,
+      "lifecycle": false
+    }
+  },
+  "annotations": {
+    "FysiskPerson.id": [
+      "@se.fk.data.modell.annotations.PII(typ = \"pii:personnummer\")"
+    ],
+    "FysiskPerson.fornamn": [
+      "@se.fk.data.modell.annotations.PII(typ = \"pii:namn\")"
+    ],
+    "FysiskPerson.efternamn": [
+      "@se.fk.data.modell.annotations.PII(typ = \"pii:namn\")"
+    ],
+    "Ersattning.ersattningsBelopp": [
+      "@se.fk.data.modell.annotations.Belopp(valuta = \"iso4217:SEK\")"
+    ],
+    "RollIYrkande.avserPersontyp": [
+      "@se.fk.data.modell.annotations.Som(roll = \"ffa:yrkanden\")"
+    ]
+  },
+  "facadePackage": "se.fk.mimer.handles",
+  "facades": {
+    "Yrkande": "Yrkanden",
+    "Handlaggning": "Handlaggningar"
+  }
+}

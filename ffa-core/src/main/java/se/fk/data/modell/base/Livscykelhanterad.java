@@ -1,4 +1,4 @@
-package se.fk.data.modell.v1;
+package se.fk.data.modell.base;
 
 import se.fk.data.modell.internal.LifecycleState;
 

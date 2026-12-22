@@ -1,7 +1,7 @@
 package se.fk.data.modell.internal;
 
 import se.fk.data.modell.utils.DigestUtils;
-import se.fk.data.modell.v1.Livscykelhanterad;
+import se.fk.data.modell.base.Livscykelhanterad;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationContext;

@@ -2,7 +2,7 @@
 
 Den här arkitektur-PoC:en visar hur FFA:s informationsmodell kan bli en gemensam
 Java-objektmodell med en förvaltad gräns för datahantering. Förmånssystemen arbetar
-med yrkanden, producerade resultat och beslut. Den gemensamma implementationen
+med yrkanden, sakfrågor/ställningstaganden och beslut. Den gemensamma implementationen
 äger JSON-format, identitet, versionering, signering, verifiering och migrering.
 
 Syftet är att flytta ansvaret för organisationsmodell och datahantering till en
@@ -35,13 +35,19 @@ Lagringslägen, metadata, SQL-schema, felhantering och återförsök beskrivs i
 [Kafka och PostgreSQL](docs/persistens.md).
 
 Läs sedan [förmånsexemplet](hundbidrag/src/main/java/se/fk/hundbidrag/Applikation.java),
-[förmånens objekt-API](ffa-core/src/main/java/se/fk/mimer/api/Yrkanden.java) och
-[den gemensamma implementationen](ffa-core/src/main/java/se/fk/mimer/runtime/ForvaltadeYrkanden.java).
+[de genererade handle-fasaderna](model/README.md#handle-fasader) och
+[den gemensamma implementationen](ffa-core/src/main/java/se/fk/mimer/runtime/ForvaltadeObjekt.java).
+
+Modellklasserna genereras från [GraphQL SDL och Java-profilen](model/README.md)
+under Maven-bygget. För att generera, kompilera och köra tester utan Docker räcker
+`mvn clean test`. Den nya demon använder den genererade modellen;
+PoC:ens hashning, automatiska versionering, migrering och signering är kvar.
 
 ## Vem ansvarar för vad?
 
 | Del                     | Ansvar                                                                   |
 |-------------------------|--------------------------------------------------------------------------|
+| `model` / `ffa-modelgen` | SDL, Java-realisering och intern modellgenerering vid bygge             |
 | `hundbidrag`            | Förmånslogik ovanpå FFA:s modell och en liten förmånsutvidgning          |
 | `ffa-core`              | Organisationsmodell, gemensamma strukturkrav och förvaltad datahantering |
 | `ffa-persistence`       | Kafka-leverans, PostgreSQL-cache, leveranshistorik och återförsök        |
@@ -51,7 +57,7 @@ Läs sedan [förmånsexemplet](hundbidrag/src/main/java/se/fk/hundbidrag/Applika
 
 ```mermaid
 flowchart LR
-    A[Förmånslogik på FFA-objekt] --> B[Yrkanden: lagra och läs]
+    A[Förmånslogik på FFA-objekt] --> B[Genererade handle-fasader: lagra och läs]
     B --> C[Validering, livscykel, JSON och signering]
     C --> D[Signerade dokument]
     D --> K[Kafka: förmånstopic]
@@ -60,15 +66,22 @@ flowchart LR
     E --> F[Separat grafprojektion till Neo4j]
 ```
 
-Förmånen får ett `Yrkanden<YrkandeOmHundbidrag>` när applikationen skapas.
+Förmånen får ett genererat `se.fk.mimer.handles.Yrkanden<YrkandeOmHundbidrag>`
+när applikationen skapas. `Handlaggning` har motsvarande `Handlaggningar<T>`-fasad.
 Processmotorn anger sitt process-id som korrelations-id vid lagring och återläsning:
 
 ```java
 yrkande = yrkanden.lasProcess(processId);
-yrkande.addProduceratResultat(ersattning);
-yrkande.setBeslut(beslut);
+yrkande.getAvserSakfragaStallningstagande().add(ersattning);
+yrkande.getAvserBeslut().add(beslut);
 yrkande = yrkanden.lagra(processId, yrkande);
 ```
+
+`@handle` i SDL avgör vilka fasader som genereras. De delegerar till samma
+PoC-runtime och bevarar lokala modellutvidgningar. Ett handle kan ingå i en annan
+rots dokument; demon visar även ett handläggningssnapshot med ett ägt yrkande.
+De två rotströmmarna har separata korrelations-id:n. Se
+[handle-fasadernas kontrakt](model/README.md#handle-fasader) för inbäddning och typregistrering.
 
 `lagra` returnerar ett fristående objekt med de lagrade versionerna. Använd det
 returnerade objektet vid fortsatt handläggning. Det inlämnade objektet ändras
@@ -81,6 +94,11 @@ modellannoteringarna och objekt-API:et. Infrastrukturpaketet exporteras endast
 till demo- och persistensmodulerna. Jackson får riktad reflektionsåtkomst till modellpaketen.
 Identitet och version kan läsas med `getId()` och `getVersion()`; deras
 ändringsmekanismer är interna.
+
+Den offentliga, modelloberoende basklassen `Livscykelhanterad` ligger i
+`se.fk.data.modell.base`. Genererade modellklasser och deras lokala utvidgningar
+ärver samma bas. Privat livscykeltillstånd och serialiseringens implementationskrokar
+ligger kvar i `se.fk.data.modell.internal`.
 
 Detta är en arkitekturgräns för kod som byggs och körs som Java-moduler. Att lägga
 allt på klassökvägen eller uttryckligen öppna moduler förändrar gränsen.
@@ -114,15 +132,20 @@ JsonPath 3.0.0 med Jackson 3-providers. Den arbetar på ett JSON-träd före
 Java-klasser. Förmånen ser endast det färdigmigrerade och validerade objektet.
 
 Den körbara demon lägger ett signerat dokument i format 0 i lagret och läser
-det genom två ackumulerade steg:
+det genom den ackumulerade migreringskedjan:
 
 1. **0 → 1:** byt `producerade_resultat` till `producerat_resultat` och gör
    ett enstaka resultat till en lista.
 2. **1 → 2:** byt `belopp.summa` till `belopp.varde` i varje resultat.
+3. **2 → 3:** byt `ersattningsBelopp.summa` till `ersattningsBelopp.varde` i
+   den genererade modellens `avserSakfragaStallningstagande`.
+
+De två första stegen gäller äldre JSON-format och behålls med sina tester.
+Demots genererade modell använder det tredje steget; ovidkommande urval hoppas över.
 
 Stegen registreras i [MimerMigrations](ffa-core/src/main/java/se/fk/mimer/migration/MimerMigrations.java).
 Vid nästa formatändring läggs ett nytt steg till och `CURRENT` höjs; tidigare
-steg behålls. Ett dokument i format 1 kör bara steg 1 → 2, medan ett dokument
+steg behålls. Ett dokument i format 1 kör steg 1 → 2 → 3, medan ett dokument
 i aktuellt format inte migreras. Dokument utan formatversion räknas som format 0.
 Varje steg består av namngivna JSONPath-regler och kan kombinera flera urval och
 transformationer. Egna mutatorer kan uttrycka mer komplexa ändringar.
@@ -134,7 +157,7 @@ och utförd ändring. Granskningslistan returneras av motorn men lagras inte sep
 i denna PoC. Om en regel misslyckas avbryts läsningen och arbetsdokumentet kasseras.
 
 Migrering ändrar aldrig den ursprungliga signerade representationen i lagret.
-Demon visar också nästa lagring: då skrivs format 2 med en ny signatur.
+Demon visar också nästa lagring: då skrivs format 3 med en ny signatur.
 Objektens innehållsversioner behålls när endast JSON-formatet har ändrats.
 
 ## Den separata grafdemonstrationen

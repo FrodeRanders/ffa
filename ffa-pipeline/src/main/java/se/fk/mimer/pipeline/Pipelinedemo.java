@@ -6,6 +6,7 @@ import se.fk.hundbidrag.Applikation;
 import se.fk.hundbidrag.modell.YrkandeOmHundbidrag;
 import se.fk.mimer.persistence.*;
 import se.fk.mimer.runtime.*;
+import se.fk.mimer.handles.Yrkanden;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.file.*;
@@ -57,8 +58,8 @@ public final class Pipelinedemo {
                     Integer.parseInt(env("FFA_REST_PORT", "18080"))), backend);
                  var remote = new RestDokumentkalla(rest.uri());
                  var receipts = new Kvittenskonsument(broker, topic + ".kvitton", topic + ".cache", cache)) {
-                var claims = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, cache, remote,
-                        keys.getPrivate(), keys.getPublic());
+                var claims = new Yrkanden<>(new ForvaltadeObjekt<>(YrkandeOmHundbidrag.class, cache, remote,
+                        keys.getPrivate(), keys.getPublic()));
                 var claim = new Applikation(claims).handlagg(process);
                 var target = cache.lasProcess(process);
                 rapportera(cache, target);

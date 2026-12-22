@@ -35,14 +35,44 @@ class ModulgransTest {
 
     @Test
     void formanFarAnvandaObjektOchLagringsApi() throws Exception {
-        var result = compile("void run(se.fk.mimer.api.Yrkanden<se.fk.data.modell.v1.Yrkande> repo) { "
-                + "var y = new se.fk.data.modell.v1.Yrkande(); repo.lagra(y); y.getId(); y.getVersion(); }");
+        var result = compile("void run(se.fk.mimer.handles.Yrkanden<se.fk.data.modell.v2.Yrkande> repo) { "
+                + "var y = new se.fk.data.modell.v2.Yrkande(); repo.lagra(y); y.getId(); y.getVersion(); }");
         assertEquals(0, result.exit(), result.output());
     }
 
     @Test
+    void genereradModellArExporteradUtanAttExponeraLivscykelmutation() throws Exception {
+        var result = compile("void run() { var y = new se.fk.data.modell.v2.Yrkande(); "
+                + "y.getId(); y.getVersion(); y.getAvserSakfragaStallningstagande().add(new se.fk.data.modell.v2.Ersattning()); "
+                + "new se.fk.data.modell.v2.Handlaggning().setYrkande(y); }");
+        assertEquals(0, result.exit(), result.output());
+        var mutation = compile("void run(se.fk.data.modell.v2.Yrkande y) { y.setVersion(99); }");
+        assertNotEquals(0, mutation.exit());
+    }
+
+    @Test
+    void modellklassernaDelarEnOffentligModelloberoendeBas() throws Exception {
+        var result = compile("void run(se.fk.data.modell.base.Livscykelhanterad value) { value.getId(); value.getVersion(); } "
+                + "void check() { run(new se.fk.data.modell.v2.Yrkande()); run(new se.fk.data.modell.v2.Handlaggning()); }");
+        assertEquals(0, result.exit(), result.output());
+    }
+
+    @Test
+    void genereradeFasaderAccepterarBaraRattRotOchBevararLokalaTyper() throws Exception {
+        var valid = compile("static class Local extends se.fk.data.modell.v2.Yrkande { public String local; } "
+                + "void run(se.fk.mimer.handles.Yrkanden<Local> repo, Local value) { "
+                + "Local saved = repo.lagra(value); Local loaded = repo.lasProcess(\"process\"); } "
+                + "se.fk.mimer.handles.Handlaggningar<se.fk.data.modell.v2.Handlaggning> cases;");
+        assertEquals(0, valid.exit(), valid.output());
+        for (String type : new String[]{"se.fk.data.modell.v2.Handlaggning", "se.fk.data.modell.v2.Ersattning"}) {
+            var invalid = compile("se.fk.mimer.handles.Yrkanden<" + type + "> repo;");
+            assertNotEquals(0, invalid.exit());
+        }
+    }
+
+    @Test
     void internDatahanteringArInteExporterad() throws Exception {
-        for (String type : new String[]{"se.fk.mimer.runtime.ModellCodec", "se.fk.mimer.runtime.Dokumentlager",
+        for (String type : new String[]{"se.fk.mimer.runtime.ModellCodec", "se.fk.mimer.runtime.ForvaltadeObjekt", "se.fk.mimer.runtime.Dokumentlager",
                 "se.fk.data.modell.internal.LifecycleState", "se.fk.mimer.migration.MigrationEngine"}) {
             var result = compile(type + " value;");
             assertNotEquals(0, result.exit());
@@ -58,7 +88,7 @@ class ModulgransTest {
         var jsonPath = compile("com.jayway.jsonpath.JsonPath path;");
         assertNotEquals(0, jsonPath.exit());
         assertTrue(jsonPath.output().contains("does not read"), jsonPath.output());
-        var metadata = compile("void run(se.fk.data.modell.v1.Yrkande y) { y.version = 99; y.stepVersion(); }");
+        var metadata = compile("void run(se.fk.data.modell.v2.Yrkande y) { y.version = 99; y.stepVersion(); }");
         assertNotEquals(0, metadata.exit());
     }
 

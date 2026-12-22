@@ -5,7 +5,7 @@ import org.apache.kafka.common.TopicPartition;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import org.neo4j.driver.*;
-import se.fk.data.modell.v1.*;
+import se.fk.data.modell.v2.*;
 import se.fk.data.modell.utils.SignatureUtils;
 import se.fk.mimer.persistence.*;
 import se.fk.mimer.runtime.*;
@@ -46,7 +46,7 @@ class PipelineIntegrationTest {
     private Kvittenskonsument receipts;
     private PostgresKafkaLager cache;
     private KafkaPublicerare publisher;
-    private ForvaltadeYrkanden<Yrkande> repository;
+    private ForvaltadeObjekt<Yrkande> repository;
 
     private static String env(String key, String fallback) {
         return System.getenv().getOrDefault(key, fallback);
@@ -77,7 +77,7 @@ class PipelineIntegrationTest {
         rest = new BackendRestServer(new java.net.InetSocketAddress("127.0.0.1", 0), backend);
         remote = new RestDokumentkalla(rest.uri());
         receipts = new Kvittenskonsument(broker, topic + ".kvitton", topic + ".cache", cache);
-        repository = new ForvaltadeYrkanden<>(Yrkande.class, cache, remote, keys.getPrivate(), keys.getPublic());
+        repository = new ForvaltadeObjekt<>(Yrkande.class, cache, remote, keys.getPrivate(), keys.getPublic());
     }
 
     @AfterEach
@@ -122,9 +122,18 @@ class PipelineIntegrationTest {
         return DriverManager.getConnection(jdbc, user, password);
     }
 
+    private static ZonedDateTime dag(int day) {
+        return LocalDate.of(2026, 1, day).atStartOfDay(ZoneOffset.UTC);
+    }
+
     private Yrkande initial() {
-        var claim = new Yrkande("Version 1");
-        claim.setPerson(new FysiskPerson("19121212-1212"));
+        var claim = new Yrkande();
+        claim.setFrom(dag(1));
+        var person = new Persontyp();
+        var role = new RollIYrkande();
+        role.setAvserPersontyp(person);
+        claim.getRollerIYrkandet().add(role);
+        objectIds.add(person.getId());
         objectIds.add(claim.getId());
         return claim;
     }
@@ -166,13 +175,55 @@ class PipelineIntegrationTest {
 
     private void graphVersion(String id, int version) {
         try (var session = driver.session()) {
-            var rows = session.run("MATCH (n:FfaObjekt {id:$id}) RETURN n.version AS version, n.beskrivning AS text", Map.of("id", id));
+            var rows = session.run("MATCH (n:FfaObjekt {id:$id}) RETURN n.version AS version, n.from AS date", Map.of("id", id));
             if (version == 0) assertFalse(rows.hasNext());
             else {
                 var row = rows.single();
                 assertEquals(version, row.get("version").asInt());
-                assertEquals("Version " + version, row.get("text").asString());
+                assertEquals(dag(version), ZonedDateTime.parse(row.get("date").asString()));
             }
+        }
+    }
+
+    @Test
+    void genereratHandlaggningshandleGarGenomHelaKedjanOchAterstalls() throws Exception {
+        var cases = new se.fk.mimer.handles.Handlaggningar<>(new ForvaltadeObjekt<>(
+                se.fk.data.modell.v2.Handlaggning.class, cache, remote, keys.getPrivate(), keys.getPublic()));
+        var source = new se.fk.data.modell.v2.Handlaggning();
+        var claim = new se.fk.data.modell.v2.Yrkande();
+        var person = new se.fk.data.modell.v2.Persontyp();
+        var role = new se.fk.data.modell.v2.RollIYrkande();
+        role.setAvserPersontyp(person);
+        claim.getRollerIYrkandet().add(role);
+        source.setYrkande(claim);
+        objectIds.addAll(List.of(source.getId(), claim.getId(), person.getId()));
+
+        try (var raw = new Radatasteg(broker, topic, graphTopic, group, backend, keys.getPublic());
+             var graph = new Grafsteg(broker, graphTopic, topic + ".graph-reader", driver, keys.getPublic())) {
+            var saved = cases.lagra("process", source);
+            var sent = delivery();
+            assertEquals(1, saved.getVersion());
+            assertEquals(1, saved.getYrkande().getVersion());
+            bekrafta(await(() -> raw.behandla(Duration.ofMillis(500))), Leveranssteg.RADATA_LAGRADE);
+            assertArrayEquals(sent.dokument().json(), objects.las(sent.id()).dokument().json());
+            bekrafta(await(() -> graph.behandla(Duration.ofMillis(500))), Leveranssteg.GRAFBEHANDLAD);
+            try (var session = driver.session()) {
+                var row = session.run("MATCH (h:Handlaggning {id:$id})-[:YRKANDE]->(y:Yrkande) "
+                        + "RETURN h.version AS version, y.id AS yrkande", Map.of("id", saved.getId())).single();
+                assertEquals(1, row.get("version").asInt());
+                assertEquals(claim.getId(), row.get("yrkande").asString());
+            }
+            try (var connection = connect(); var delete = connection.prepareStatement(
+                    "DELETE FROM ffa_dataleverans WHERE topic = ?")) {
+                delete.setString(1, topic);
+                delete.executeUpdate();
+            }
+            var restored = cases.lasProcess("process");
+            assertEquals(saved.getId(), restored.getId());
+            assertEquals(claim.getId(), restored.getYrkande().getId());
+            assertEquals(1, restored.getYrkande().getVersion());
+            assertEquals(Leveranssteg.GRAFBEHANDLAD, cache.lasStatus(sent.id()).steg());
+            assertNull(raw.behandla(Duration.ofSeconds(1)));
         }
     }
 
@@ -194,10 +245,10 @@ class PipelineIntegrationTest {
             bekrafta(await(() -> graph.behandla(Duration.ofMillis(500))), Leveranssteg.GRAFBEHANDLAD);
             graphVersion(claim.getId(), 1);
 
-            claim.beskrivning = "Version 2";
+            claim.setFrom(dag(2));
             claim = repository.lagra("process", claim);
             var second = delivery();
-            claim.beskrivning = "Version 3";
+            claim.setFrom(dag(3));
             claim = repository.lagra("process", claim);
             var third = delivery();
             // En gammal originalleverans kommer efter version 3, med samma id och samma data.
@@ -234,7 +285,7 @@ class PipelineIntegrationTest {
             }
             var recovered = repository.lasProcess("process");
             assertEquals(3, recovered.getVersion());
-            assertEquals("Version 3", recovered.beskrivning);
+            assertEquals(dag(3), recovered.getFrom());
             assertEquals(duplicateState.id(), cache.lasProcess("process").id());
             assertEquals(Leveranssteg.GRAFBEHANDLAD, cache.lasStatus(duplicateState.id()).steg());
             assertNull(raw.behandla(Duration.ofSeconds(1))); // Återställning skapar ingen leverans.
@@ -369,7 +420,7 @@ class PipelineIntegrationTest {
         var saved = repository.lagra("process", initial());
         var original = delivery();
         backend.lagra(original);
-        saved.beskrivning = "Annat innehåll";
+        saved.setFrom(dag(2));
         repository.lagra("process", saved);
         var changed = delivery();
         var conflict = new Dataleverans(original.id(), original.korrelationsId(), original.objektId(),

@@ -4,10 +4,10 @@ import se.fk.data.modell.internal.LifecycleCopies;
 import se.fk.data.modell.json.DeserializationSnooper;
 import se.fk.data.modell.json.Modifiers;
 import se.fk.data.modell.utils.SignatureUtils;
-import se.fk.data.modell.v1.Yrkande;
-import se.fk.mimer.api.Yrkanden;
+import se.fk.data.modell.base.Livscykelhanterad;
+import se.fk.mimer.api.Rotlager;
+import se.fk.data.modell.annotations.Handle;
 import tools.jackson.databind.ObjectMapper;
-import tools.jackson.databind.json.JsonMapper;
 
 import java.security.PrivateKey;
 import java.security.PublicKey;
@@ -18,38 +18,45 @@ import java.util.Objects;
  * Gemensam gräns: modellvalidering, livscykel, JSON, signering, verifiering och migrering.
  * Den betrodda verifieringsnyckeln konfigureras av infrastrukturen, aldrig från dokumentet.
  */
-public final class ForvaltadeYrkanden<T extends Yrkande> implements Yrkanden<T> {
+public final class ForvaltadeObjekt<T extends Livscykelhanterad> implements Rotlager<T> {
     private final Class<T> typ;
     private final Dokumentlager lager;
     private final Dokumentkalla backend;
     private final PrivateKey signeringsnyckel;
     private final PublicKey verifieringsnyckel;
-    private final ModellCodec codec = ModellCodec.instance();
+    private final ModellCodec codec;
 
     // Ingen livscykelserialisering vid kopiering: originalet får inga metadataändringar.
-    private final ObjectMapper kopiering = JsonMapper.builder()
-            .addModule(Modifiers.ANNOTATED_CLASSES_MODULE)
-            .addModule(Modifiers.ANNOTATED_PROPERTIES_MODULE)
-            .addHandler(new DeserializationSnooper()).build();
+    private final ObjectMapper kopiering;
 
     /**
      * Kopplar en modelltyp till lagring och nycklar som infrastrukturen redan litar på.
      */
-    public ForvaltadeYrkanden(Class<T> typ, Dokumentlager lager,
-                              PrivateKey signeringsnyckel, PublicKey verifieringsnyckel) {
-        this(typ, lager, null, signeringsnyckel, verifieringsnyckel);
+    public ForvaltadeObjekt(Class<T> typ, Dokumentlager lager,
+                              PrivateKey signeringsnyckel, PublicKey verifieringsnyckel, Class<?>... modelltyper) {
+        this(typ, lager, null, signeringsnyckel, verifieringsnyckel, modelltyper);
     }
 
     /**
      * Backend läses bara vid cachemiss. Verifiering sker före återställning av cachen.
      */
-    public ForvaltadeYrkanden(Class<T> typ, Dokumentlager lager, Dokumentkalla backend,
-                              PrivateKey signeringsnyckel, PublicKey verifieringsnyckel) {
+    public ForvaltadeObjekt(Class<T> typ, Dokumentlager lager, Dokumentkalla backend,
+                              PrivateKey signeringsnyckel, PublicKey verifieringsnyckel, Class<?>... modelltyper) {
         this.backend = backend;
         this.typ = Objects.requireNonNull(typ);
         this.lager = Objects.requireNonNull(lager);
         this.signeringsnyckel = Objects.requireNonNull(signeringsnyckel);
         this.verifieringsnyckel = Objects.requireNonNull(verifieringsnyckel);
+        if (!typ.isAnnotationPresent(Handle.class))
+            throw new IllegalArgumentException("Modelltypen är inte markerad som @handle: " + typ.getName());
+        Class<?>[] registered = new Class<?>[modelltyper.length + 1];
+        registered[0] = typ;
+        System.arraycopy(modelltyper, 0, registered, 1, modelltyper.length);
+        codec = ModellCodec.forTypes(registered);
+        kopiering = Modifiers.mapperBuilder(registered)
+                .addModule(Modifiers.ANNOTATED_CLASSES_MODULE)
+                .addModule(Modifiers.ANNOTATED_PROPERTIES_MODULE)
+                .addHandler(new DeserializationSnooper()).build();
     }
 
     /**
@@ -59,7 +66,7 @@ public final class ForvaltadeYrkanden<T extends Yrkande> implements Yrkanden<T> 
     public synchronized T las(String id) {
         LagratDokument dokument = hamtaObjekt(id);
         if (dokument == null)
-            throw new NoSuchElementException("Yrkande saknas: " + id);
+            throw new NoSuchElementException("Objekt saknas: " + id);
         return lasVerifierat(id, dokument);
     }
 
@@ -68,9 +75,9 @@ public final class ForvaltadeYrkanden<T extends Yrkande> implements Yrkanden<T> 
      * Versionskontrollen här kompletteras av den beständiga adapterns transaktionskontroll.
      */
     @Override
-    public synchronized T lagra(T yrkande) {
+    public synchronized T lagra(T objekt) {
         // Bakåtkompatibel bekvämlighet för äldre exempel; processmotorn anger ett eget id.
-        return lagra(yrkande.getId(), yrkande);
+        return lagra(objekt.getId(), objekt);
     }
 
     @Override
@@ -106,21 +113,21 @@ public final class ForvaltadeYrkanden<T extends Yrkande> implements Yrkanden<T> 
     }
 
     @Override
-    public synchronized T lagra(String korrelationsId, T yrkande) {
+    public synchronized T lagra(String korrelationsId, T objekt) {
         if (korrelationsId == null || korrelationsId.isBlank())
             throw new IllegalArgumentException("Korrelations-id måste anges");
-        Modellvalidering.kontrollera(yrkande);
+        Modellvalidering.kontrollera(objekt);
 
         // Jämför med det verifierade tillståndet, så att ett äldre objekt inte skriver över ett nyare.
-        LagratDokument tidigare = hamtaObjekt(yrkande.getId());
-        int lagradVersion = tidigare == null ? 0 : lasVerifierat(yrkande.getId(), tidigare).getVersion();
-        if (lagradVersion != yrkande.getVersion()) {
-            throw new IllegalStateException("Yrkandet har en inaktuell version; läs om före lagring");
+        LagratDokument tidigare = hamtaObjekt(objekt.getId());
+        int lagradVersion = tidigare == null ? 0 : lasVerifierat(objekt.getId(), tidigare).getVersion();
+        if (lagradVersion != objekt.getVersion()) {
+            throw new IllegalStateException("Objektt har en inaktuell version; läs om före lagring");
         }
 
         // Kopiera verksamhetsdata och bevara den tidigare kontrollsumman för ändringsjämförelsen.
-        T kopia = kopiering.readValue(kopiering.writeValueAsBytes(yrkande), typ);
-        LifecycleCopies.copy(yrkande, kopia);
+        T kopia = kopiering.readValue(kopiering.writeValueAsBytes(objekt), typ);
+        LifecycleCopies.copy(objekt, kopia);
 
         // Livscykeländringar görs i kopian. Formatversion och signatur tillhör representationen.
         byte[] json = codec.serialize(kopia);
@@ -166,15 +173,15 @@ public final class ForvaltadeYrkanden<T extends Yrkande> implements Yrkanden<T> 
         // Verifiera originalet först. Migrering får inte ändra det signerade underlaget.
         var root = kopiering.readTree(json);
         if (!root.isObject() || !typ.getName().equals(root.path("@type").asString())) {
-            throw new IllegalArgumentException("Dokumentets typ stämmer inte med yrkandemodellen");
+            throw new IllegalArgumentException("Dokumentets typ stämmer inte med objektmodellen");
         }
 
         // Codecen migrerar formatet före bindning. Signaturen kontrollerades mot originalet ovan.
-        T yrkande = codec.deserialize(json, typ);
-        if (!id.equals(yrkande.getId()))
+        T objekt = codec.deserialize(json, typ);
+        if (!id.equals(objekt.getId()))
             throw new IllegalStateException("Dokumentets identitet stämmer inte med lagringsnyckeln");
 
-        Modellvalidering.kontrollera(yrkande);
-        return yrkande;
+        Modellvalidering.kontrollera(objekt);
+        return objekt;
     }
 }

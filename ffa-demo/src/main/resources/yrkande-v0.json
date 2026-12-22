@@ -1,30 +1,51 @@
 {
-  "@context": "https://data.fk.se/kontext/std/yrkande/1.0",
+  "@context": "https://data.fk.se/kontext/hundbidrag/yrkande/1.0",
   "@type": "se.fk.hundbidrag.modell.YrkandeOmHundbidrag",
   "id": "yrkande-historiskt",
   "version": 3,
-  "beskrivning": "Äldre yrkande",
+  "beskrivning": "Äldre genererat yrkande",
   "ras": "Collie",
-  "person": {
-    "roll": "ffa:yrkanden",
-    "varde": {
-      "@type": "se.fk.data.modell.v1.FysiskPerson",
-      "personnummer": {
-        "varde": "19121212-1212",
-        "typ": "pii:personnummer"
+  "rollerIYrkandet": [
+    {
+      "@type": "se.fk.data.modell.v2.RollIYrkande",
+      "id": "historisk-roll",
+      "avserYrkande": "yrkande-historiskt",
+      "avserPersontyp": {
+        "roll": "ffa:yrkanden",
+        "varde": {
+          "@type": "se.fk.data.modell.v2.Persontyp",
+          "id": "historisk-persontyp",
+          "version": 1,
+          "fysiskPerson": {
+            "@type": "se.fk.data.modell.v2.FysiskPerson",
+            "id": {
+              "varde": "19121212-1212",
+              "typ": "pii:personnummer"
+            },
+            "fornamn": {
+              "varde": "Demo",
+              "typ": "pii:namn"
+            },
+            "efternamn": {
+              "varde": "Person",
+              "typ": "pii:namn"
+            },
+            "kon": "okänt"
+          }
+        }
       }
     }
-  },
-  "producerade_resultat": {
-    "@type": "se.fk.data.modell.v1.Ersattning",
-    "id": "ersattning-historisk",
-    "version": 2,
-    "typ": "HUNDBIDRAG",
-    "belopp": {
-      "summa": 1000.0,
-      "valuta": "iso4217:SEK",
-      "skattestatus": "ffa:skattepliktig",
-      "period": "ffa:per_dag"
+  ],
+  "avserSakfragaStallningstagande": [
+    {
+      "@type": "se.fk.data.modell.v2.Ersattning",
+      "id": "ersattning-historisk",
+      "version": 2,
+      "faststallsForYrkande": "yrkande-historiskt",
+      "ersattningsBelopp": {
+        "summa": 1000.0,
+        "valuta": "iso4217:SEK"
+      }
     }
-  }
+  ]
 }

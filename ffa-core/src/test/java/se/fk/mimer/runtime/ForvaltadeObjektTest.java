@@ -2,17 +2,14 @@ package se.fk.mimer.runtime;
 
 import org.junit.jupiter.api.Test;
 import se.fk.data.modell.utils.SignatureUtils;
-import se.fk.data.modell.v1.Beslut;
-import se.fk.data.modell.v1.Ersattning;
-import se.fk.data.modell.v1.FysiskPerson;
-import se.fk.data.modell.v1.Yrkande;
 import se.fk.teststod.Minneslager;
 import tools.jackson.databind.json.JsonMapper;
 
 import java.nio.charset.StandardCharsets;
 import java.security.KeyPair;
 import java.security.KeyPairGenerator;
-import java.util.Date;
+import java.time.ZonedDateTime;
+import se.fk.data.modell.v2.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -20,7 +17,7 @@ import static org.junit.jupiter.api.Assertions.*;
  * Verifierar objektgränsens kontrakt från förmånens perspektiv.
  * Testerna öppnar lagringsadaptern enbart för att simulera fel och historiska dokument.
  */
-class ForvaltadeYrkandenTest {
+class ForvaltadeObjektTest {
     private static final KeyPair KEYS = nycklar();
     private static final JsonMapper JSON = JsonMapper.builder().build();
 
@@ -34,20 +31,26 @@ class ForvaltadeYrkandenTest {
         }
     }
 
+    private static ZonedDateTime dag(int day) {
+        return java.time.LocalDate.of(2026, 1, day).atStartOfDay(java.time.ZoneOffset.UTC);
+    }
+
     private static Yrkande yrkande() {
-        var y = new Yrkande("Ansökan");
-        y.setPerson(new FysiskPerson("19121212-1212"));
+        var y = new Yrkande();
+        y.setFrom(dag(1));
+        var role = new RollIYrkande();
+        role.setAvserYrkande(y.getId());
+        role.setAvserPersontyp(new Persontyp());
+        y.getRollerIYrkandet().add(role);
 
         var e = new Ersattning();
-        e.typ = Ersattning.Typ.HUNDBIDRAG;
-        e.belopp = 1000;
-        y.addProduceratResultat(e);
+        e.setBeloppsTyp(Beloppstyper.GRUNDBELOPP);
+        e.setErsattningsBelopp(1000);
+        y.getAvserSakfragaStallningstagande().add(e);
 
         var b = new Beslut();
-        b.datum = new Date(0);
-        b.typ = Beslut.Typ.SLUTLIGT;
-        b.utfall = Beslut.Utfall.BEVILJAT;
-        y.setBeslut(b);
+        b.setBeslutsDatum(dag(1));
+        y.getAvserBeslut().add(b);
         return y;
     }
 
@@ -55,8 +58,8 @@ class ForvaltadeYrkandenTest {
         return new LagratDokument(json, SignatureUtils.sign(json, KEYS.getPrivate()));
     }
 
-    private ForvaltadeYrkanden<Yrkande> repository(Dokumentlager store) {
-        return new ForvaltadeYrkanden<>(Yrkande.class, store, KEYS.getPrivate(), KEYS.getPublic());
+    private ForvaltadeObjekt<Yrkande> repository(Dokumentlager store) {
+        return new ForvaltadeObjekt<>(Yrkande.class, store, KEYS.getPrivate(), KEYS.getPublic());
     }
 
     @Test
@@ -64,10 +67,10 @@ class ForvaltadeYrkandenTest {
         var backend = new Minneslager();
         var original = repository(backend).lagra("process", yrkande());
         var first = backend.lasProcess("process");
-        ((Ersattning) original.produceratResultat.iterator().next()).belopp = 1500;
+        ((Ersattning) original.getAvserSakfragaStallningstagande().getFirst()).setErsattningsBelopp(1500);
         repository(backend).lagra("process", original);
         var cache = new Minneslager();
-        var repo = new ForvaltadeYrkanden<>(Yrkande.class, cache, backend, KEYS.getPrivate(), KEYS.getPublic());
+        var repo = new ForvaltadeObjekt<>(Yrkande.class, cache, backend, KEYS.getPrivate(), KEYS.getPublic());
         assertEquals(1, repo.lasLeverans(first.id().toString()).getVersion());
         assertEquals(first.id(), cache.lasLeverans(first.id()).id());
         assertArrayEquals(first.dokument().json(), cache.lasLeverans(first.id()).dokument().json());
@@ -84,7 +87,7 @@ class ForvaltadeYrkandenTest {
                 throw new AssertionError("Återställning får inte publicera en ny leverans");
             }
         };
-        var repo = new ForvaltadeYrkanden<>(Yrkande.class, cache, backend, KEYS.getPrivate(), KEYS.getPublic());
+        var repo = new ForvaltadeObjekt<>(Yrkande.class, cache, backend, KEYS.getPrivate(), KEYS.getPublic());
         assertEquals(original.getId(), repo.lasProcess("process").getId());
         assertEquals(delivery.id(), cache.lasProcess("process").id());
         assertArrayEquals(delivery.dokument().json(), cache.las(original.getId()).json());
@@ -96,13 +99,13 @@ class ForvaltadeYrkandenTest {
         var backend = new Minneslager();
         var original = repository(backend).lagra("process", yrkande());
         var cache = new Minneslager();
-        var repo = new ForvaltadeYrkanden<>(Yrkande.class, cache, backend, KEYS.getPrivate(), KEYS.getPublic());
+        var repo = new ForvaltadeObjekt<>(Yrkande.class, cache, backend, KEYS.getPrivate(), KEYS.getPublic());
         var loaded = repo.las(original.getId());
-        ((Ersattning) loaded.produceratResultat.iterator().next()).belopp = 1400;
+        ((Ersattning) loaded.getAvserSakfragaStallningstagande().getFirst()).setErsattningsBelopp(1400);
         var updated = repo.lagra("process", loaded);
         cache.aterstall(backend.lasProcess("process"));
         assertEquals(updated.getVersion(), repo.lasProcess("process").getVersion());
-        assertEquals(1400, ((Ersattning) repo.lasProcess("process").produceratResultat.iterator().next()).belopp);
+        assertEquals(1400, ((Ersattning) repo.lasProcess("process").getAvserSakfragaStallningstagande().getFirst()).getErsattningsBelopp());
     }
 
     @Test
@@ -122,7 +125,7 @@ class ForvaltadeYrkandenTest {
                 }
             };
             var cache = new Minneslager();
-            var repo = new ForvaltadeYrkanden<>(Yrkande.class, cache, source, KEYS.getPrivate(), KEYS.getPublic());
+            var repo = new ForvaltadeObjekt<>(Yrkande.class, cache, source, KEYS.getPrivate(), KEYS.getPublic());
             assertThrows(RuntimeException.class, () -> repo.lasProcess("process"));
             assertNull(cache.lasProcess("process"));
         }
@@ -138,29 +141,29 @@ class ForvaltadeYrkandenTest {
 
         assertEquals(0, original.getVersion());
         assertEquals(1, saved.getVersion());
-        assertEquals(1, saved.beslut.getVersion());
-        assertEquals(1, saved.produceratResultat.iterator().next().getVersion());
+        assertEquals(1, saved.getAvserBeslut().getFirst().getVersion());
+        assertEquals(1, saved.getAvserSakfragaStallningstagande().getFirst().getVersion());
         assertEquals(se.fk.mimer.migration.MimerMigrations.CURRENT, JSON.readTree(store.las(saved.getId()).json()).path("mimer:schemaVersion").intValue());
 
         saved = repo.las(saved.getId());
-        ((Ersattning) saved.produceratResultat.iterator().next()).belopp = 1200;
+        ((Ersattning) saved.getAvserSakfragaStallningstagande().getFirst()).setErsattningsBelopp(1200);
 
         var updated = repo.lagra(saved);
 
         assertEquals(1, saved.getVersion());
         assertEquals(2, updated.getVersion());
-        assertEquals(2, updated.produceratResultat.iterator().next().getVersion());
-        assertEquals(1, updated.beslut.getVersion());
-        assertEquals(1200, ((Ersattning) repo.las(updated.getId()).produceratResultat.iterator().next()).belopp);
+        assertEquals(2, updated.getAvserSakfragaStallningstagande().getFirst().getVersion());
+        assertEquals(1, updated.getAvserBeslut().getFirst().getVersion());
+        assertEquals(1200, ((Ersattning) repo.las(updated.getId()).getAvserSakfragaStallningstagande().getFirst()).getErsattningsBelopp());
 
         // En ny lagring utan verksamhetsändring ska inte markera några objekt som ändrade.
         var unchanged = repo.lagra(updated);
         assertEquals(2, unchanged.getVersion());
-        assertEquals(2, unchanged.produceratResultat.iterator().next().getVersion());
+        assertEquals(2, unchanged.getAvserSakfragaStallningstagande().getFirst().getVersion());
         var json = JSON.readTree(store.las(unchanged.getId()).json());
         assertFalse(json.has("__attention"));
-        assertFalse(json.path("beslut").has("__attention"));
-        assertFalse(json.path("producerat_resultat").get(0).has("__attention"));
+        assertFalse(json.path("avserBeslut").path(0).has("__attention"));
+        assertFalse(json.path("avserSakfragaStallningstagande").get(0).has("__attention"));
     }
 
     @Test
@@ -168,12 +171,12 @@ class ForvaltadeYrkandenTest {
         var repo = repository(new Minneslager());
         var saved = repo.lagra(yrkande());
         var nytt = new Ersattning();
-        nytt.typ = Ersattning.Typ.HUNDBIDRAG;
-        nytt.belopp = 200;
-        saved.addProduceratResultat(nytt);
+        nytt.setBeloppsTyp(Beloppstyper.GRUNDBELOPP);
+        nytt.setErsattningsBelopp(200);
+        saved.getAvserSakfragaStallningstagande().add(nytt);
         var updated = repo.lagra(saved);
         assertEquals(2, updated.getVersion());
-        assertEquals(1, updated.produceratResultat.stream().skip(1).findFirst().orElseThrow().getVersion());
+        assertEquals(1, updated.getAvserSakfragaStallningstagande().stream().skip(1).findFirst().orElseThrow().getVersion());
     }
 
     @Test
@@ -205,7 +208,7 @@ class ForvaltadeYrkandenTest {
     void annanNyckelArInteBetrodd() {
         var store = new Minneslager();
         var saved = repository(store).lagra(yrkande());
-        var wrong = new ForvaltadeYrkanden<>(Yrkande.class, store, KEYS.getPrivate(), nycklar().getPublic());
+        var wrong = new ForvaltadeObjekt<>(Yrkande.class, store, KEYS.getPrivate(), nycklar().getPublic());
         assertThrows(IllegalStateException.class, () -> wrong.las(saved.getId()));
     }
 
@@ -220,8 +223,8 @@ class ForvaltadeYrkandenTest {
         var repo = repository(store);
         var loaded = repo.las("yrkande-historiskt");
         assertEquals(3, loaded.getVersion());
-        assertEquals(2, loaded.produceratResultat.iterator().next().getVersion());
-        assertEquals(1000, ((Ersattning) loaded.produceratResultat.iterator().next()).belopp);
+        assertEquals(2, loaded.getAvserSakfragaStallningstagande().getFirst().getVersion());
+        assertEquals(1000, ((Ersattning) loaded.getAvserSakfragaStallningstagande().getFirst()).getErsattningsBelopp());
 
         // Migreringen måste lämna de ursprungliga signerade byten i lagret intakta.
         assertArrayEquals(historic, store.las(loaded.getId()).json());
@@ -232,7 +235,7 @@ class ForvaltadeYrkandenTest {
         var current = JSON.readTree(store.las(saved.getId()).json());
         assertEquals(se.fk.mimer.migration.MimerMigrations.CURRENT, current.path("mimer:schemaVersion").intValue());
         assertFalse(current.has("producerade_resultat"));
-        assertTrue(current.has("producerat_resultat"));
+        assertTrue(current.has("avserSakfragaStallningstagande"));
     }
 
     @Test
@@ -245,7 +248,7 @@ class ForvaltadeYrkandenTest {
         store.lagra(saved.getId(), signera(JSON.writeValueAsBytes(root)));
         assertThrows(IllegalArgumentException.class, () -> repo.las(saved.getId()));
         root.put("mimer:schemaVersion", 1);
-        root.put("@type", "se.fk.data.modell.v1.Beslut");
+        root.put("@type", "se.fk.data.modell.v2.Beslut");
         store.lagra(saved.getId(), signera(JSON.writeValueAsBytes(root)));
         assertThrows(IllegalArgumentException.class, () -> repo.las(saved.getId()));
     }
@@ -266,7 +269,7 @@ class ForvaltadeYrkandenTest {
 
         var first = repo.lagra("process-17", original);
         var firstDelivery = store.lasProcess("process-17");
-        first.beskrivning = "Uppdaterat processtillstånd";
+        first.setFrom(dag(2));
         var second = repo.lagra("process-17", first);
         var secondDelivery = store.lasProcess("process-17");
 
@@ -275,7 +278,7 @@ class ForvaltadeYrkandenTest {
         assertEquals(7, secondDelivery.id().version());
         assertEquals(1, repo.lasLeverans(firstDelivery.id().toString()).getVersion());
         assertEquals(second.getVersion(), repo.lasProcess("process-17").getVersion());
-        assertEquals("Uppdaterat processtillstånd", repo.lasProcess("process-17").beskrivning);
+        assertEquals(dag(2), repo.lasProcess("process-17").getFrom());
     }
 
     @Test
@@ -286,8 +289,9 @@ class ForvaltadeYrkandenTest {
         }
         byte[] signature = SignatureUtils.sign(historic, KEYS.getPrivate());
         var altered = (tools.jackson.databind.node.ObjectNode) JSON.readTree(historic);
-        // Migreringen skulle avvisa det tvetydiga namnbytet, men signaturfelet ska upptäckas först.
-        altered.putArray("producerat_resultat");
+        // Migreringen skulle avvisa de dubbla beloppsfälten, men signaturfelet ska upptäckas först.
+        ((tools.jackson.databind.node.ObjectNode) altered.path("avserSakfragaStallningstagande").path(0)
+                .path("ersattningsBelopp")).put("varde", 42);
         var store = new Minneslager();
         store.lagra("yrkande-historiskt", new LagratDokument(JSON.writeValueAsBytes(altered), signature));
 
@@ -301,15 +305,15 @@ class ForvaltadeYrkandenTest {
         var store = new Minneslager();
         var repo = repository(store);
         var y = yrkande();
-        y.beslut.utfall = null;
+        y.getRollerIYrkandet().getFirst().setAvserPersontyp(null);
         assertThrows(IllegalArgumentException.class, () -> repo.lagra(y));
         assertNull(store.las(y.getId()));
         assertEquals(0, y.getVersion());
-        y.beslut.utfall = Beslut.Utfall.BEVILJAT;
-        ((Ersattning) y.produceratResultat.iterator().next()).belopp = Double.NaN;
+        y.getRollerIYrkandet().getFirst().setAvserPersontyp(new Persontyp());
+        ((Ersattning) y.getAvserSakfragaStallningstagande().getFirst()).setErsattningsBelopp(Double.NaN);
         assertThrows(IllegalArgumentException.class, () -> repo.lagra(y));
-        ((Ersattning) y.produceratResultat.iterator().next()).belopp = 1000;
-        y.produceratResultat.add(y.produceratResultat.iterator().next());
+        ((Ersattning) y.getAvserSakfragaStallningstagande().getFirst()).setErsattningsBelopp(1000);
+        y.getAvserSakfragaStallningstagande().add(y.getAvserSakfragaStallningstagande().getFirst());
         assertThrows(IllegalArgumentException.class, () -> repo.lagra(y));
     }
 
@@ -329,8 +333,8 @@ class ForvaltadeYrkandenTest {
         var y = yrkande();
         assertThrows(IllegalStateException.class, () -> repo.lagra(y));
         assertEquals(0, y.getVersion());
-        assertEquals(0, y.beslut.getVersion());
-        assertEquals(0, y.produceratResultat.iterator().next().getVersion());
+        assertEquals(0, y.getAvserBeslut().getFirst().getVersion());
+        assertEquals(0, y.getAvserSakfragaStallningstagande().getFirst().getVersion());
         assertEquals(1, repository(new Minneslager()).lagra(y).getVersion());
     }
 
@@ -339,11 +343,11 @@ class ForvaltadeYrkandenTest {
         var repo = repository(new Minneslager());
         var saved = repo.lagra(yrkande());
         var stale = repo.las(saved.getId());
-        saved.beskrivning = "Uppdaterad";
+        saved.setFrom(dag(2));
         repo.lagra(saved);
-        stale.beskrivning = "Inaktuell";
+        stale.setFrom(dag(3));
         assertThrows(IllegalStateException.class, () -> repo.lagra(stale));
-        assertEquals("Uppdaterad", repo.las(saved.getId()).beskrivning);
+        assertEquals(dag(2), repo.las(saved.getId()).getFrom());
         assertEquals(1, stale.getVersion());
     }
 

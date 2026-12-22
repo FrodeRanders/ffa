@@ -50,6 +50,14 @@
     </dependencies>
     <build>
         <plugins>
+            <plugin>
+                <groupId>se.fk.data</groupId><artifactId>ffa-modelgen</artifactId><version>${project.version}</version>
+                <executions><execution><goals><goal>generate</goal></goals></execution></executions>
+                <configuration>
+                    <schema>${project.basedir}/../model/rimfrost.graphqls</schema>
+                    <profile>${project.basedir}/../model/java.json</profile>
+                </configuration>
+            </plugin>
             <!-- Delad testhjälp kompileras endast till target/test-classes. -->
             <plugin>
                 <groupId>org.codehaus.mojo</groupId>

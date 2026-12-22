@@ -11,7 +11,7 @@ import static se.fk.mimer.migration.MigrationEngine.*;
  * Förvaltad historik över JSON-format. Befintliga steg behålls när nya versioner tillkommer.
  */
 public final class MimerMigrations {
-    public static final int CURRENT = 2;
+    public static final int CURRENT = 3;
     public static final String VERSION_FIELD = "mimer:schemaVersion";
     private static final MigrationEngine ENGINE = new MigrationEngine();
 
@@ -27,7 +27,10 @@ public final class MimerMigrations {
                         renameField("Resultatets namn", "$.producerade_resultat", "producerat_resultat"),
                         ensureArray("Resultat som lista", "$.producerat_resultat"))),
                 new Migration("Beloppets värdefält", 1, 2, List.of(
-                        renameField("Summa blir värde", "$.producerat_resultat[*].belopp.summa", "varde"))));
+                        renameField("Summa blir värde", "$.producerat_resultat[*].belopp.summa", "varde"))),
+                new Migration("Genererad sakfrågemodells beloppsfält", 2, 3, List.of(
+                        renameField("Sakfrågans summa blir värde",
+                                "$.avserSakfragaStallningstagande[*].ersattningsBelopp.summa", "varde"))));
     }
 
     /**
@@ -38,11 +41,17 @@ public final class MimerMigrations {
         if (version >= 1 && input.has("producerade_resultat")) {
             throw new IllegalArgumentException("Äldre fältnamn i ett dokument med senare formatversion");
         }
-        if (version == CURRENT && input.path("producerat_resultat").isArray()) {
+        if (version >= 2 && input.path("producerat_resultat").isArray()) {
             for (JsonNode result : input.path("producerat_resultat")) {
                 if (result.path("belopp").has("summa")) {
                     throw new IllegalArgumentException("Äldre beloppsfält i ett dokument med aktuell formatversion");
                 }
+            }
+        }
+        if (version >= 3 && input.path("avserSakfragaStallningstagande").isArray()) {
+            for (JsonNode sakfraga : input.path("avserSakfragaStallningstagande")) {
+                if (sakfraga.path("ersattningsBelopp").has("summa"))
+                    throw new IllegalArgumentException("Äldre beloppsfält i ett dokument med aktuell formatversion");
             }
         }
         return (ObjectNode) ENGINE.applyUpToCurrent(input, all(), CURRENT).root;

@@ -112,7 +112,7 @@ class MigrationEngineTest {
         var migrated = MimerMigrations.migrate(root);
 
         assertEquals(mapper.readTree("{\"producerat_resultat\":[{\"belopp\":{\"varde\":1000}}],"
-                + "\"mimer:schemaVersion\":2}"), migrated);
+                + "\"mimer:schemaVersion\":" + MimerMigrations.CURRENT + "}"), migrated);
         assertEquals(migrated, MimerMigrations.migrate(migrated.deepCopy()));
     }
 
@@ -125,7 +125,7 @@ class MigrationEngineTest {
 
         var document = ModellCodec.instance().deserialize(historic, Dokument.class);
 
-        assertEquals(2, document.format());
+        assertEquals(MimerMigrations.CURRENT, document.format());
         assertEquals(1000, document.resultat().getFirst().belopp().varde());
     }
 

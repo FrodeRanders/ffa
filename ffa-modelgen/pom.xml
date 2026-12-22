@@ -1,0 +1,27 @@
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+    <parent><groupId>se.fk.data</groupId><artifactId>ffa</artifactId><version>1.0-SNAPSHOT</version></parent>
+    <artifactId>ffa-modelgen</artifactId>
+    <packaging>maven-plugin</packaging>
+    <name>FFA intern modellgenerering</name>
+    <!-- Maven-pluginverktygets bytekodsläsare stöder Java 21. Modellkoden byggs med PoC:ens Java-version. -->
+    <properties><maven.compiler.release>21</maven.compiler.release></properties>
+    <dependencies>
+        <dependency><groupId>com.graphql-java</groupId><artifactId>graphql-java</artifactId><version>24.3</version></dependency>
+        <dependency><groupId>org.antlr</groupId><artifactId>ST4</artifactId><version>4.3.4</version></dependency>
+        <dependency><groupId>tools.jackson.core</groupId><artifactId>jackson-databind</artifactId></dependency>
+        <dependency><groupId>org.apache.maven</groupId><artifactId>maven-plugin-api</artifactId><version>3.9.12</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.apache.maven</groupId><artifactId>maven-core</artifactId><version>3.9.12</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.apache.maven.plugin-tools</groupId><artifactId>maven-plugin-annotations</artifactId><version>3.15.1</version><scope>provided</scope></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter-api</artifactId><scope>test</scope></dependency>
+        <dependency><groupId>org.junit.jupiter</groupId><artifactId>junit-jupiter-engine</artifactId><scope>test</scope></dependency>
+    </dependencies>
+    <build><plugins>
+        <plugin>
+            <groupId>org.apache.maven.plugins</groupId><artifactId>maven-plugin-plugin</artifactId><version>3.15.1</version>
+            <configuration><goalPrefix>ffa-modelgen</goalPrefix></configuration>
+            <executions><execution><id>default-descriptor</id><phase>compile</phase><goals><goal>descriptor</goal></goals></execution></executions>
+        </plugin>
+    </plugins></build>
+</project>

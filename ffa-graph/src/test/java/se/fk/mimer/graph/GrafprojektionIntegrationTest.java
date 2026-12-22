@@ -45,10 +45,11 @@ class GrafprojektionIntegrationTest {
     }
 
     private String projection(int version, boolean beslut) {
-        String child = beslut ? ", \"beslut\":{\"@type\":\"se.fk.data.modell.v1.Beslut\",\"id\":\""
-                + id + "-beslut\",\"version\":" + version + ",\"utfall\":\"BEVILJAT\"}" : "";
-        String json = "{\"@type\":\"se.fk.data.modell.v1.Yrkande\",\"id\":\"" + id
-                + "\",\"version\":" + version + ",\"beskrivning\":\"Version " + version + "\"" + child + "}";
+        String child = beslut ? "{\"@type\":\"se.fk.data.modell.v2.Beslut\",\"id\":\""
+                + id + "-beslut\",\"version\":" + version + "}" : "";
+        String json = "{\"@type\":\"se.fk.data.modell.v2.Yrkande\",\"id\":\"" + id
+                + "\",\"version\":" + version + ",\"from\":\"2026-01-0" + version
+                + "T00:00:00Z\",\"avserBeslut\":[" + child + "]}";
         return new Grafprojektion().projektera(json.getBytes(StandardCharsets.UTF_8));
     }
 
@@ -62,9 +63,9 @@ class GrafprojektionIntegrationTest {
     private void assertState(int version, int relations) {
         try (var session = driver.session()) {
             var row = session.run("MATCH (n:FfaObjekt {id:$id}) OPTIONAL MATCH (n)-[r]->() "
-                    + "RETURN n.version AS version, n.beskrivning AS text, count(r) AS relations", Map.of("id", id)).single();
+                    + "RETURN n.version AS version, n.`from` AS date, count(r) AS relations", Map.of("id", id)).single();
             assertEquals(version, row.get("version").asInt());
-            assertEquals("Version " + version, row.get("text").asString());
+            assertEquals("2026-01-0" + version + "T00:00:00Z", row.get("date").asString());
             assertEquals(relations, row.get("relations").asInt());
         }
     }

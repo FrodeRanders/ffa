@@ -40,7 +40,7 @@ public class PropertySerializerModifier extends ValueSerializerModifier {
                                     pii.typ()
                             )
                     );
-                    return writers;
+                    continue;
                 }
 
                 Som som = member.getAnnotation(Som.class);
@@ -51,7 +51,7 @@ public class PropertySerializerModifier extends ValueSerializerModifier {
                                     som.roll()
                             )
                     );
-                    return writers;
+                    continue;
                 }
 
                 Belopp belopp = member.getAnnotation(Belopp.class);
@@ -62,7 +62,7 @@ public class PropertySerializerModifier extends ValueSerializerModifier {
                                     belopp.valuta(), belopp.skattestatus(), belopp.period()
                             )
                     );
-                    return writers;
+                    continue;
                 }
             }
         }

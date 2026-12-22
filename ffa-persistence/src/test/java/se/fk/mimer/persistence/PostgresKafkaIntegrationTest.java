@@ -10,7 +10,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfSystemProperty;
 import se.fk.mimer.runtime.Dataleverans;
-import se.fk.mimer.runtime.ForvaltadeYrkanden;
+import se.fk.mimer.runtime.ForvaltadeObjekt;
 import se.fk.mimer.runtime.LagratDokument;
 
 import java.nio.charset.StandardCharsets;
@@ -92,12 +92,16 @@ class PostgresKafkaIntegrationTest {
         var generator = java.security.KeyPairGenerator.getInstance("RSA");
         generator.initialize(2048);
         var keys = generator.generateKeyPair();
-        var repository = new ForvaltadeYrkanden<>(se.fk.data.modell.v1.Yrkande.class,
+        var repository = new ForvaltadeObjekt<>(se.fk.data.modell.v2.Yrkande.class,
                 store, keys.getPrivate(), keys.getPublic());
-        var initial = new se.fk.data.modell.v1.Yrkande("Version 1");
-        initial.setPerson(new se.fk.data.modell.v1.FysiskPerson("19121212-1212"));
+        var initial = new se.fk.data.modell.v2.Yrkande();
+        var firstDate = java.time.ZonedDateTime.parse("2026-01-01T00:00:00Z");
+        initial.setFrom(firstDate);
+        var role = new se.fk.data.modell.v2.RollIYrkande();
+        role.setAvserPersontyp(new se.fk.data.modell.v2.Persontyp());
+        initial.getRollerIYrkandet().add(role);
         var saved = repository.lagra("process", initial);
-        saved.beskrivning = "Version 2";
+        saved.setFrom(firstDate.plusDays(1));
         fail.set(true);
         var error = assertThrows(Leveransfel.class, () -> repository.lagra("process", saved));
         assertTrue(error.lokaltLagrat());
@@ -118,8 +122,8 @@ class PostgresKafkaIntegrationTest {
         assertArrayEquals(pending.dokument().signatur(), observed.getLast().dokument().signatur());
         var recovered = repository.lasProcess("process");
         assertEquals(2, recovered.getVersion());
-        assertEquals("Version 2", recovered.beskrivning);
-        recovered.beskrivning = "Version 3";
+        assertEquals(firstDate.plusDays(1), recovered.getFrom());
+        recovered.setFrom(firstDate.plusDays(2));
         assertEquals(3, repository.lagra("process", recovered).getVersion());
         assertEquals(List.of(1L, 2L, 2L, 3L), observed.stream().map(Dataleverans::objektVersion).toList());
     }

@@ -1,7 +1,7 @@
 package se.fk.data.modell.json;
 
 import se.fk.data.modell.internal.LifecycleAwareSerializer;
-import se.fk.data.modell.v1.Livscykelhanterad;
+import se.fk.data.modell.base.Livscykelhanterad;
 import tools.jackson.databind.BeanDescription;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationConfig;

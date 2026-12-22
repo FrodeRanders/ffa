@@ -2,7 +2,7 @@ package se.fk.data.modell.internal;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import se.fk.data.modell.v1.Livscykelhanterad;
+import se.fk.data.modell.base.Livscykelhanterad;
 import tools.jackson.core.JsonGenerator;
 import tools.jackson.databind.JavaType;
 import tools.jackson.databind.SerializationContext;

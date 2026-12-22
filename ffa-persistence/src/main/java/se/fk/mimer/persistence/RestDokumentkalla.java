@@ -79,7 +79,7 @@ public final class RestDokumentkalla implements Dokumentkalla, AutoCloseable {
                 default -> d.objektId();
             };
             if (!actual.equals(id)) throw new IllegalArgumentException("Backend returnerade fel identitet");
-            // ForvaltadeYrkanden verifierar signaturen före deserialisering och cacheåterställning.
+            // ForvaltadeObjekt verifierar signaturen före deserialisering och cacheåterställning.
             return d;
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();

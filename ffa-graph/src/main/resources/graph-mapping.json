@@ -1,31 +1,79 @@
 {
-  "se.fk.data.modell.v1.Yrkande": {
-    "label": "Yrkande",
-    "properties": [
-      "beskrivning"
-    ]
-  },
   "se.fk.hundbidrag.modell.YrkandeOmHundbidrag": {
     "label": "Yrkande",
     "properties": [
       "beskrivning"
     ]
   },
-  "se.fk.data.modell.v1.Beslut": {
-    "label": "Beslut",
+  "se.fk.data.modell.v2.Yrkande": {
+    "label": "Yrkande",
     "properties": [
-      "datum",
-      "typ",
-      "utfall",
-      "organisation"
+      "from",
+      "tom"
     ]
   },
-  "se.fk.data.modell.v1.Ersattning": {
+  "se.fk.data.modell.v2.Beslut": {
+    "label": "Beslut",
+    "properties": [
+      "beslutsDatum"
+    ]
+  },
+  "se.fk.data.modell.v2.Ersattning": {
     "label": "Ersattning",
     "properties": [
-      "typ",
-      "belopp",
-      "period"
+      "ersattningsBelopp",
+      "from",
+      "tom",
+      "omfattningProcent",
+      "beloppsTyp"
     ]
+  },
+  "se.fk.data.modell.v2.Yrkandestatus": {
+    "label": "Yrkandestatus",
+    "properties": [
+      "status"
+    ]
+  },
+  "se.fk.data.modell.v2.Yrkanderoll": {
+    "label": "Yrkanderoll",
+    "properties": [
+      "yrkanderollTyp"
+    ]
+  },
+  "se.fk.data.modell.v2.Persontyp": {
+    "label": "Persontyp",
+    "properties": []
+  },
+  "se.fk.data.modell.v2.Periodisering": {
+    "label": "Periodisering",
+    "properties": [
+      "periodisering"
+    ]
+  },
+  "se.fk.data.modell.v2.Beslutsrad": {
+    "label": "Beslutsrad",
+    "properties": []
+  },
+  "se.fk.data.modell.v2.Beslutsutfallstyp": {
+    "label": "Beslutsutfallstyp",
+    "properties": [
+      "beslutsutfall"
+    ]
+  },
+  "se.fk.data.modell.v2.Handlaggning": {
+    "label": "Handlaggning",
+    "properties": [
+      "skapadTS",
+      "avslutadTS",
+      "handlaggningsIdVarde"
+    ]
+  },
+  "se.fk.data.modell.v2.Uppgift": {
+    "label": "Uppgift",
+    "properties": []
+  },
+  "se.fk.data.modell.v2.Tjansteanteckning": {
+    "label": "Tjansteanteckning",
+    "properties": []
   }
 }

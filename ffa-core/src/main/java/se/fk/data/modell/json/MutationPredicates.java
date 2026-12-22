@@ -1,6 +1,6 @@
 package se.fk.data.modell.json;
 
-import se.fk.data.modell.v1.Livscykelhanterad;
+import se.fk.data.modell.base.Livscykelhanterad;
 
 /**
  * Avgör vilka modellklasser som omfattas av den gemensamma livscykelhanteringen.

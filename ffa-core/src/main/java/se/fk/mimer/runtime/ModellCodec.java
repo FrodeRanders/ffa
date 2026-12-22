@@ -5,23 +5,27 @@ import se.fk.data.modell.json.Modifiers;
 import se.fk.mimer.migration.MimerMigrations;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.databind.SerializationFeature;
-import tools.jackson.databind.json.JsonMapper;
 
 /**
  * Intern codec med centralt fastställda serialiseringsregler och formatversion.
  */
 public final class ModellCodec {
     private static final ModellCodec INSTANCE = new ModellCodec();
-    private final ObjectMapper mapper = JsonMapper.builder()
-            .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
-            .addModules(Modifiers.getModules())
-            .addHandler(new DeserializationSnooper()).build();
+    private final ObjectMapper mapper;
 
-    private ModellCodec() {
+    private ModellCodec(Class<?>... types) {
+        mapper = Modifiers.mapperBuilder(types)
+                .enable(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
+                .addModules(Modifiers.getModules(types))
+                .addHandler(new DeserializationSnooper()).build();
     }
 
     public static ModellCodec instance() {
         return INSTANCE;
+    }
+
+    public static ModellCodec forTypes(Class<?>... types) {
+        return new ModellCodec(types);
     }
 
     /**
