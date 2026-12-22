@@ -17,6 +17,7 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <maven.compiler.release>25</maven.compiler.release>
         <jackson.version>3.2.3</jackson.version>
+        <!-- Jackson 3 behåller de gemensamma annoteringarna i com.fasterxml.jackson.annotation. -->
         <jackson.annotations.version>2.22</jackson.annotations.version>
         <jsonpath.version>3.0.0</jsonpath.version>
         <kafka.version>4.1.2</kafka.version>

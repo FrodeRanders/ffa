@@ -17,7 +17,6 @@ module se.fk.ffa.core {
     // Endast uppstart/infrastruktur får konfigurera lagring och nycklar.
     exports se.fk.mimer.runtime to se.fk.ffa.demo, se.fk.ffa.persistence, se.fk.ffa.pipeline;
     exports se.fk.data.modell.utils to se.fk.ffa.demo, se.fk.ffa.pipeline;
-    opens se.fk.data.modell.adapters to tools.jackson.databind;
     opens se.fk.data.modell.json to tools.jackson.databind;
     opens se.fk.data.modell.v1 to tools.jackson.databind;
     opens se.fk.data.modell.internal to tools.jackson.databind;

@@ -28,33 +28,8 @@ public class PIIPropertyDeserializer extends ValueDeserializer<Object> {
             JsonParser p, DeserializationContext ctxt,
             TypeDeserializer typeDeserializer
     ) throws JacksonException {
-        /*
-         * This is triggered when a bean stores instances of specialised classes
-         * instead of the base class, e.g. having an abstract 'Person' in
-         * Yrkande but assigning FysiskPerson or JuridiskPerson as value.
-         *
-         * During deserialisation, Jackson discovers this fact; it will need
-         * information about what exact class to instantiate and that information
-         * is not readily available from type information.
-         *
-         * We have another way of handling this, utilising the fact that we
-         * pepper the JSON with '@type' information. So we have a specific
-         * adapter for abstract classes in our object model.
-         *
-         * Example:
-         *
-         * @JsonTypeInfo(
-         *   use = JsonTypeInfo.Id.CUSTOM,
-         *   include = JsonTypeInfo.As.EXISTING_PROPERTY,
-         *   property = "@type",
-         *   visible = true
-         * )
-         * @JsonTypeIdResolver(PersonTypeIdResolver.class)
-         * public abstract class Person {
-         * }
-         */
-
-        // Go ahead and deserialise
+        // Läs PII-omslaget först. Jackson använder sedan det inre värdets @type
+        // och modellens @JsonSubTypes eller mapperns registerSubtypes för bindningen.
         return deserialize(p, ctxt);
     }
 

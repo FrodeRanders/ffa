@@ -51,6 +51,13 @@ public final class Demo {
     }
 
     static void kor(Path output, Dokumentlager lager, KeyPair keys) throws Exception {
+        // YrkandeOmHundbidrag anges uttryckligen som måltyp, så demots utvidgning
+        // behöver ingen registerSubtypes. För lokala undertyper av Person eller
+        // ProduceratResultat ska infrastrukturen före build() anropa exempelvis:
+        // builder.registerSubtypes(new NamedType(LokalPerson.class, LokalPerson.class.getName()));
+        // NamedType finns i tools.jackson.databind.jsontype. Samma registrering
+        // behövs i ModellCodec och kopieringsmappern i ForvaltadeYrkanden; deras
+        // fasta mapperkonfiguration måste då utökas för att ta emot registreringarna.
         var yrkanden = new ForvaltadeYrkanden<>(YrkandeOmHundbidrag.class, lager, keys.getPrivate(), keys.getPublic());
 
         // Ett signerat historiskt dokument går genom exakt samma leverans- och läsgräns som andra dokument.
